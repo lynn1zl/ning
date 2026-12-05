@@ -1885,9 +1885,14 @@ const HTML_BG_PRESETS = [
   { name: 'ACCORD 다크', genre: true, file: 'bg/accord.html', canvas: { ratio: 'auto' }, sub: 'TITLE  ·  FILE 06', accord: { dark: true },
     set: { typo: { color: '#e6e1d3' }, bubble: { bg: '#252933', color: '#ece7d8', border: '#3a3f4c', nameColor: '#a9a59a', shadow: false } } },
   { name: '웨딩', file: 'bg/wedding.html', canvas: { ratio: 'auto' } },
-  { name: '크리스마스', file: 'bg/xmas.html', canvas: { ratio: 'auto' } },
-  // 크리스마스 파티: 빨강 · 하양 포스터 (형광펜만 분홍으로)
-  { name: '크리스마스 파티', file: 'bg/xmas-party.html', canvas: { ratio: 'auto' }, set: { typo: { hl: '#ffc9cc' } } },
+  // 크리스마스 파티: 소나무 초록 · 크림 종이 (왼쪽 말풍선은 연한 세이지, 오른쪽은 빨강)
+  { name: '크리스마스 파티', file: 'bg/xmas.html', canvas: { ratio: 'auto' },
+    bubbles: { left: { bg: '#e4eddc', color: '#1d3a2d', border: '#e4eddc' }, right: { bg: '#e0473a', color: '#fffaf0', border: '#e0473a' } },
+    set: { bubble: { bg: '#e4eddc', color: '#1d3a2d', border: '#e4eddc', nameColor: '#2c5641', shadow: false }, typo: { hl: '#f6d27a' } } },
+  // 크리스마스 카드: 빨강 · 하양 (왼쪽 말풍선은 연분홍, 오른쪽은 빨강)
+  { name: '크리스마스 카드', file: 'bg/xmas-party.html', canvas: { ratio: 'auto' },
+    bubbles: { left: { bg: '#fde6e7', color: '#5a1418', border: '#fde6e7' }, right: { bg: '#d92b33', color: '#ffffff', border: '#d92b33' } },
+    set: { bubble: { bg: '#fde6e7', color: '#5a1418', border: '#fde6e7', nameColor: '#b2242b', shadow: false }, typo: { hl: '#ffc9cc' } } },
   { name: 'MENAGERIE', genre: true, file: 'bg/menagerie.html', creator: '@earth', canvas: { ratio: 'auto' }, sub: 'MERIDIAN SOLUTIONS', avatars: true,
     chars: [{ name: 'OCELOT', avatar: 'bg/menagerie/ocelot.webp' }, { name: 'LAMB', avatar: 'bg/menagerie/lamb.webp' }, { name: 'SLOTH', avatar: 'bg/menagerie/sloth.webp' }, { name: 'KAKAPO', avatar: 'bg/menagerie/kakapo.webp' }],
     // 등록 캐릭터는 공통 말풍선 색(네온)을 따름
@@ -7135,6 +7140,11 @@ function buildSkin() {
             if (k === 'typo.note' && o.color && cur.last && cur.last.color === o.color) cur.last.color = def.color;
           }
         });
+        restoreSkinBubbles(bp);
+        if (bp.bubbles) state.chars.forEach((c) => {
+          if (!c.skinPrev) c.skinPrev = { custom: !!c.custom, bg: c.bg, color: c.color, border: c.border };
+          Object.assign(c, { custom: true }, copyState(c.side === 'right' ? bp.bubbles.right : bp.bubbles.left));
+        });
         if (bp.set) for (const [k, o] of Object.entries(bp.set)) {
           const cur = pathObj(state, k);
           if (!cur) continue;
@@ -7150,7 +7160,7 @@ function buildSkin() {
         changed(); commit();
         buildChars(); buildFields(); buildQuickInsert(); syncHtmlEditor();
         { const hs = $('#fmt-bar .hl-sw'); if (hs) hs.style.background = state.typo.hl; }
-        toast(`‘${bp.name}’ 배경을 적용했어요${added.length ? ` · 캐릭터 ${added.length}명 등록` : ''}${bp.scene ? ' · 장소 · 생존 인원은 글 탭 ‘상황판’에서' : ''}${bp.hompy ? ' · 색 · 마이룸 · 한마디는 글 탭에서' : ''}${bp.file === 'bg/diary.html' ? ' · 색 · 날짜 · 날씨 · 메모는 글 탭에서' : ''}${bp.sub != null ? ` · 소제목 · 캐릭터명 · 제작자는 글 탭에서${bp.set ? ' · 글 · 말풍선 색도 어둡게 맞췄어요' : ''}` : ''}`, { label: '되돌리기', fn: undo }, 4200);
+        toast(`‘${bp.name}’ 스킨을 적용했어요${added.length ? ` · 캐릭터 ${added.length}명 등록` : ''}`, { label: '되돌리기', fn: undo }, 4200);
       } catch (e) { toast('배경을 불러오지 못했어요'); }
     },
   }, bp.name, bp.genre ? h('small', { class: 'chip-tag' }, '장르') : null)));
@@ -7159,8 +7169,20 @@ function buildSkin() {
   syncHtmlEditor();
   setHtmlStatus(htmlBg.status);
 }
+/* 스킨이 칠해 둔 인물 말풍선: 손대지 않았으면 원래 색으로 (직접 바꾼 인물은 그대로 두고 기억만 지움) */
+function restoreSkinBubbles(next) {
+  const pals = HTML_BG_PRESETS.filter((x) => x.bubbles).flatMap((x) => [x.bubbles.left, x.bubbles.right]);
+  state.chars.forEach((c) => {
+    if (!c.skinPrev) return;
+    const untouched = pals.some((pl) => ['bg', 'color', 'border'].every((k) => c[k] === pl[k]));
+    if (untouched && next && next.bubbles) return; // 다음 스킨이 다시 칠함 · 원래 색은 계속 기억
+    if (untouched) Object.assign(c, c.skinPrev);
+    delete c.skinPrev;
+  });
+}
 /* 등록 배경을 해제하거나 다른 배경으로 바꾸면 그 배경이 넣어 준 등장인물을 지움 (직접 만든 캐릭터는 그대로) */
 function dropBgChars() {
+  restoreSkinBubbles(null);
   if (HTML_BG_PRESETS.some((x) => x.sub && x.sub === state.subtitle)) state.subtitle = '';
   const bp = state.bgRef && HTML_BG_PRESETS.find((x) => x.file === state.bgRef);
   if (!bp || !bp.chars) return 0;
@@ -8122,7 +8144,7 @@ function showTapHint() {
 setTimeout(showTapHint, 700);
 
 /* 12월 · 처음 한 번만: 크리스마스 배경 추천 (누르면 배경 탭으로 가서 두 배경을 반짝 표시) */
-const XMAS_BGS = ['크리스마스', '크리스마스 파티'];
+const XMAS_BGS = ['크리스마스 파티', '크리스마스 카드'];
 function afterTapHint() { if (isMobile()) setTimeout(showXmasTip, 400); }
 function showXmasTip() {
   if (!isXmas || uiState.xmasTipSeen || $('.xmas-tip')) return;
