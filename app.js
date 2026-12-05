@@ -42,7 +42,11 @@ const ICONS = {
 };
 const icon = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ''}</svg>`;
 const BUNNY = '<ellipse cx="8.4" cy="7.2" rx="2.4" ry="5.6" transform="rotate(-12 8.4 7.2)"/><ellipse cx="15.6" cy="7.2" rx="2.4" ry="5.6" transform="rotate(12 15.6 7.2)"/><ellipse cx="12" cy="15.4" rx="7" ry="6.3"/>';
-const BRAND = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${BUNNY}<circle cx="9.4" cy="14.8" r="1" fill="#3182f6"/><circle cx="14.6" cy="14.8" r="1" fill="#3182f6"/></svg>`;
+const BRAND = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${BUNNY}<circle cx="9.4" cy="14.8" r="1" style="fill: var(--accent)"/><circle cx="14.6" cy="14.8" r="1" style="fill: var(--accent)"/></svg>`;
+// 12월: 산타 모자를 쓴 니니닝 (귀는 모자 위로 쏙)
+const SANTA_HAT = '<path d="M6.9 10.3C7.6 6.6 10.6 4.6 14.2 5.3c2.4.5 4 2.3 5.2 4.3l-2.1-.2c-.8-.1-.7.2-.3.5z" fill="#a3131b"/><circle cx="19.6" cy="10.2" r="1.3" fill="#fff"/><rect x="6.1" y="9.2" width="11.6" height="2.3" rx="1.15" transform="rotate(-7 11.9 10.3)" fill="#fff"/>';
+const isXmas = document.documentElement.classList.contains('xmas');
+const BRAND_XMAS = `<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true">${BUNNY}${SANTA_HAT}<circle cx="9.4" cy="14.8" r="1" style="fill: var(--accent)"/><circle cx="14.6" cy="14.8" r="1" style="fill: var(--accent)"/></svg>`;
 
 const SHAPE_ICONS = {
   auto: '<rect x="7" y="6" width="34" height="20" rx="8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="3 3"/><path d="M24 10.5l1.4 3.6 3.6 1.4-3.6 1.4-1.4 3.6-1.4-3.6-3.6-1.4 3.6-1.4z"/>',
@@ -8225,7 +8229,13 @@ document.addEventListener('drop', (e) => e.preventDefault());
 $('#btn-undo').innerHTML = icon('undo');
 $('#btn-redo').innerHTML = icon('redo');
 $('#btn-more').innerHTML = icon('more');
-$('.brand-mark').innerHTML = BRAND;
+$('.brand-mark').innerHTML = isXmas ? BRAND_XMAS : BRAND;
+if (isXmas) {
+  // 탭 아이콘도 빨간 산타 니니닝으로 · 인사 글꼴은 이때만 불러옴
+  const fav = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#d92b33"/><g fill="#fff" transform="translate(6 5) scale(2.17)">${BUNNY}${SANTA_HAT}<circle cx="9.4" cy="14.8" r="1" fill="#d92b33"/><circle cx="14.6" cy="14.8" r="1" fill="#d92b33"/></g></svg>`)}`;
+  $$('link[rel="icon"], link[rel="apple-touch-icon"]').forEach((l) => { l.href = fav; });
+  document.head.append(h('link', { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Pinyon+Script&display=swap' }));
+}
 $$('[data-icon]').forEach((el) => (el.innerHTML = icon(el.dataset.icon)));
 $$('[data-close]').forEach((el) => (el.innerHTML = icon('close')));
 $('#zoom-in').innerHTML = icon('plus');
