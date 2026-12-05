@@ -1742,6 +1742,13 @@ function bgLayout(k) {
     const top = Math.max(156, T ? 118 + 36.4 * sc + (S ? 23 : 0) : 0);
     return { 안전위: pct(top), 최소: pct(top + 120 + 90) };
   }
+  if (k === 'XP') {
+    // 크리스마스 파티: 필기체 인사 + 제목 아래 하얀 종이, 아래 띠(출처 · 제작자)만큼 비움
+    const top = 104 + (T ? 34 * sc + 6 : 0) + (S ? 21 : 0) + 24;
+    const cred = !own && !!((state.credit || '').trim() || (state.creator || '').trim());
+    const bot = cred ? 58 : 30;
+    return { 박스위: r1(top), 안전위: pct(top + 40), 박스아래: bot, 안전아래: pct(bot + 40), 최소: pct(top + 140 + bot) };
+  }
   if (k === 'WD') {
     // 웨딩: 아치 안 제목 아래부터 글 (제목이 없으면 아치 꼭대기 바로 아래부터)
     // 제목 없을 때: 아치 곡선이 충분히 벌어진 높이부터 (모서리에 글이 닿지 않게) · 소제목이 있으면 그만큼 아래로
@@ -1783,7 +1790,7 @@ function fillBgTokens(html) {
       + ((hp.say || '').trim() ? `<div class="say">${e(hp.say)}</div>` : ''))
     .replace(/\{\{\s*소제목\s*\}\}/g, () => (bgOwnText() ? '' : e(state.subtitle)))
     // 제목 · 소제목 · 크레딧이 비면 그 자리만큼 상자를 끌어올림 (값은 카드 폭 600 기준 단위)
-    .replace(/\{\{(AC|MG|WD|XM|MF)(박스위|머리아래|안전위|박스아래|안전아래|최소)\}\}/g, (m, k, w) => String(bgLayout(k)[w]))
+    .replace(/\{\{(AC|MG|WD|XM|MF|XP)(박스위|머리아래|안전위|박스아래|안전아래|최소)\}\}/g, (m, k, w) => String(bgLayout(k)[w]))
     // 꾸미기 › 서체 '제목 크기'를 배경 속 제목에도 반영 (기본 19px = 1배)
     .replace(/\{\{\s*제목배율\s*\}\}/g, () => String(Math.max(0.3, Math.min(4, (+state.head.size || 19) / 19)).toFixed(3)))
     // ACCORD 색: 밝은 모드 · 다크 모드
@@ -1879,6 +1886,8 @@ const HTML_BG_PRESETS = [
     set: { typo: { color: '#e6e1d3' }, bubble: { bg: '#252933', color: '#ece7d8', border: '#3a3f4c', nameColor: '#a9a59a', shadow: false } } },
   { name: '웨딩', file: 'bg/wedding.html', canvas: { ratio: 'auto' } },
   { name: '크리스마스', file: 'bg/xmas.html', canvas: { ratio: 'auto' } },
+  // 크리스마스 파티: 빨강 · 하양 포스터 (형광펜만 분홍으로)
+  { name: '크리스마스 파티', file: 'bg/xmas-party.html', canvas: { ratio: 'auto' }, set: { typo: { hl: '#ffc9cc' } } },
   { name: 'MENAGERIE', genre: true, file: 'bg/menagerie.html', creator: '@earth', canvas: { ratio: 'auto' }, sub: 'MERIDIAN SOLUTIONS', avatars: true,
     chars: [{ name: 'OCELOT', avatar: 'bg/menagerie/ocelot.webp' }, { name: 'LAMB', avatar: 'bg/menagerie/lamb.webp' }, { name: 'SLOTH', avatar: 'bg/menagerie/sloth.webp' }, { name: 'KAKAPO', avatar: 'bg/menagerie/kakapo.webp' }],
     // 등록 캐릭터는 공통 말풍선 색(네온)을 따름

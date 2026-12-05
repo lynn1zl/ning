@@ -2191,3 +2191,4 @@ html.xmas .brand::after {
   font: 400 22px/1 'Pinyon Script', cursive; letter-spacing: 0; color: var(--accent); white-space: nowrap;
 }
 @media (max-width: 1100px) { html.xmas .brand::after { display: none; } }
+html.xmas .toast button { color: #ff9ca2; }
