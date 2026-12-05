@@ -1743,8 +1743,8 @@ function bgLayout(k) {
     return { 안전위: pct(top), 최소: pct(top + 120 + 90) };
   }
   if (k === 'XP') {
-    // 크리스마스 파티: 필기체 인사 + 제목 아래 하얀 종이, 아래 띠(출처 · 제작자)만큼 비움
-    const top = 104 + (T ? 34 * sc + 6 : 0) + (S ? 21 : 0) + 24;
+    // 크리스마스 파티: 제목 아래 하얀 종이, 아래 띠(출처 · 제작자)만큼 비움
+    const top = T || S ? 34 + (T ? 34 * sc : 0) + (S ? (T ? 4 : 0) + 18 : 0) + 30 : 64;
     const cred = !own && !!((state.credit || '').trim() || (state.creator || '').trim());
     const bot = cred ? 58 : 30;
     return { 박스위: r1(top), 안전위: pct(top + 40), 박스아래: bot, 안전아래: pct(bot + 40), 최소: pct(top + 140 + bot) };
@@ -1880,9 +1880,9 @@ const HTML_BG_PRESETS = [
   { name: '미니홈피', file: 'bg/hompy.html', hompy: { today: '25', total: '1004', say: '안녕하세요', talk: [
     { name: '닐', text: '뭐하냐' }, { name: '린', text: '로그 좀 올려' }, { name: '익명', text: '잘 구경했다...ㅋㅋ' }] } },
   { name: '다이어리', file: 'bg/diary.html' },
-  { name: 'ACCORD', genre: true, file: 'bg/accord.html', creator: '@dogpig', canvas: { ratio: 'auto' }, sub: 'TITLE  ·  FILE 06', accord: { dark: false } },
+  { name: 'ACCORD', genre: true, file: 'bg/accord.html', canvas: { ratio: 'auto' }, sub: 'TITLE  ·  FILE 06', accord: { dark: false } },
   // 다크 모드: 같은 배경에 어두운 색 + 글 · 말풍선 색도 밝게 (밝은 ACCORD로 돌아가면 원래 색으로)
-  { name: 'ACCORD 다크', genre: true, file: 'bg/accord.html', creator: '@dogpig', canvas: { ratio: 'auto' }, sub: 'TITLE  ·  FILE 06', accord: { dark: true },
+  { name: 'ACCORD 다크', genre: true, file: 'bg/accord.html', canvas: { ratio: 'auto' }, sub: 'TITLE  ·  FILE 06', accord: { dark: true },
     set: { typo: { color: '#e6e1d3' }, bubble: { bg: '#252933', color: '#ece7d8', border: '#3a3f4c', nameColor: '#a9a59a', shadow: false } } },
   { name: '웨딩', file: 'bg/wedding.html', canvas: { ratio: 'auto' } },
   { name: '크리스마스', file: 'bg/xmas.html', canvas: { ratio: 'auto' } },
@@ -3348,7 +3348,7 @@ const SCHEMA = {
     { sec: '크레딧', note: '제목 · 소제목은 위 칸에서 바꿔요. 아래 칸은 배경 아래쪽 크레딧에 들어가요.', show: () => bgUsesAccord(), rows: [
       { t: 'text', p: 'credit', l: '작품명', ph: '예) 작품 이름', show: () => /\{\{\s*출처\s*\}\}/.test(bgCode()) },
       { t: 'text', p: 'accord.char', l: '캐릭터명', ph: '예) 닝', show: () => /\{\{\s*캐릭터명\s*\}\}/.test(bgCode()) },
-      { t: 'text', p: 'creator', l: '제작자', ph: '예) @dogpig' },
+      { t: 'text', p: 'creator', l: '제작자', ph: '예) @닉네임' },
     ] },
     { sec: '상황판', note: '생존 게이지는 생존 인원 ÷ 전체 인원으로 채워져요.', show: () => bgUsesScene(), rows: [
       { t: 'switch', p: 'scene.show', l: '상황판 보이기', sub: '끄면 배경에서 상황판을 숨겨요' },
@@ -8100,7 +8100,7 @@ function showTapHint() {
   const stage = $('#stage');
   const card = $('#stage .page-wrap');
   if (!stage || !card) return;
-  const done = () => { hint.remove(); uiState.tapHintSeen = true; saveUi(); window.removeEventListener('resize', place); };
+  const done = () => { if (!hint.isConnected) return; hint.remove(); uiState.tapHintSeen = true; saveUi(); window.removeEventListener('resize', place); afterTapHint(); };
   const hint = h('div', { class: 'tap-hint', role: 'status' },
     h('span', { class: 'tap-hint-dot', 'aria-hidden': 'true' }),
     h('span', {}, '미리보기에서 말풍선 · 메모 · 표 · 각주를 눌러서 바로 고칠 수 있어요'),
@@ -8120,6 +8120,40 @@ function showTapHint() {
   stage.addEventListener('click', done, { once: true });
 }
 setTimeout(showTapHint, 700);
+
+/* 12월 · 처음 한 번만: 크리스마스 배경 추천 (누르면 배경 탭으로 가서 두 배경을 반짝 표시) */
+const XMAS_BGS = ['크리스마스', '크리스마스 파티'];
+function afterTapHint() { if (isMobile()) setTimeout(showXmasTip, 400); }
+function showXmasTip() {
+  if (!isXmas || uiState.xmasTipSeen || $('.xmas-tip')) return;
+  // 휴대폰은 화면이 좁아서 첫 안내(미리보기 누르기)를 닫은 다음에 보여 줌
+  if (isMobile() && $('.tap-hint')) return;
+  const close = () => { tip.classList.add('out'); setTimeout(() => tip.remove(), 250); uiState.xmasTipSeen = true; saveUi(); };
+  const go = () => {
+    close();
+    setPane('skin', false);
+    if (isMobile()) setSheet(true);
+    requestAnimationFrame(() => {
+      const row = $('#html-presets');
+      if (!row) return;
+      row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      const chips = XMAS_BGS.map((n) => row.querySelector(`.chip[data-name="${n}"]`)).filter(Boolean);
+      chips.forEach((c) => {
+        c.classList.add('xmas-pick');
+        c.addEventListener('click', () => chips.forEach((x) => x.classList.remove('xmas-pick')), { once: true });
+      });
+      setTimeout(() => chips.forEach((c) => c.classList.remove('xmas-pick')), 9000);
+    });
+  };
+  const tip = h('div', { class: 'xmas-tip', role: 'status' },
+    h('button', { type: 'button', class: 'xmas-tip-main', onclick: go },
+      h('span', { class: 'xmas-tip-ico', html: BRAND_XMAS }),
+      h('span', { class: 'xmas-tip-text' }, h('b', {}, '크리스마스 배경이 나왔어요'), h('small', {}, '12월에만 · 배경 2종 보러 가기')),
+      h('span', { class: 'xmas-tip-go', 'aria-hidden': 'true' }, '›')),
+    h('button', { type: 'button', class: 'xmas-tip-x', 'aria-label': '닫기', onclick: close }, '×'));
+  document.body.append(tip);
+}
+setTimeout(showXmasTip, 1100);
 $('#btn-clear-sample').addEventListener('click', clearSample);
 $('#btn-more').addEventListener('click', () => { $('#menu').hidden = !$('#menu').hidden; });
 document.addEventListener('click', (e) => {
@@ -8299,6 +8333,8 @@ if (state.accord && state.accord.sub === 'MERIDIAN SOLUTIONS / EST. 2041') { sta
 if (state.parse) { state.parse.inline = false; state.parse.mergeTl = true; }
 if (state.subtitle === "FOMO's FIRST BOY GROUP") { state.subtitle = ''; save(); }
 if (/^@?도와줘요 ?마마$/.test(state.creator || '') && state.creator !== '도와줘요마마') { state.creator = '도와줘요마마'; save(); }
+// 예전 ACCORD가 채워 둔 예시 제작자(@dogpig)는 비움
+if ((state.creator || '').trim() === '@dogpig') { state.creator = ''; save(); }
 if (state.accord && state.accord.sub) {
   if (/(accord|menagerie)\.html$/.test(state.bgRef || '') && !String(state.subtitle || '').trim()) state.subtitle = state.accord.sub;
   state.accord.sub = ''; save();

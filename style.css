@@ -2192,3 +2192,32 @@ html.xmas .brand::after {
 }
 @media (max-width: 1100px) { html.xmas .brand::after { display: none; } }
 html.xmas .toast button { color: #ff9ca2; }
+
+/* 12월 첫 접속: 크리스마스 배경 추천 */
+.xmas-tip { position: fixed; z-index: 61; right: 20px; bottom: 22px; display: flex; align-items: center; gap: 2px; padding: 6px 6px 6px 6px; border-radius: 18px;
+  background: var(--surface, #fff); box-shadow: 0 10px 30px rgba(120, 12, 20, .22), 0 0 0 1px color-mix(in srgb, var(--accent) 18%, transparent);
+  animation: xmasTipIn .45s cubic-bezier(.2, .9, .3, 1.2); }
+.xmas-tip.out { opacity: 0; transform: translateY(8px); transition: .25s; }
+.xmas-tip-main { display: flex; align-items: center; gap: 11px; padding: 4px 6px 4px 4px; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; border-radius: 14px; }
+.xmas-tip-main:hover { background: var(--accent-soft); }
+.xmas-tip-ico { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--accent); }
+.xmas-tip-ico svg { width: 30px; height: 30px; }
+.xmas-tip-text { display: flex; flex-direction: column; gap: 2px; }
+.xmas-tip-text b { font-size: 14px; font-weight: 700; color: var(--text, #191f28); }
+.xmas-tip-text small { font-size: 12px; color: var(--accent); font-weight: 600; }
+.xmas-tip-go { margin-left: auto; padding-left: 6px; font-size: 20px; line-height: 1; color: var(--accent); }
+.xmas-tip-x { flex: none; align-self: flex-start; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: none; color: #8b95a1; font-size: 15px; line-height: 22px; cursor: pointer; }
+.xmas-tip-x:hover { background: rgba(139, 149, 161, .15); }
+@keyframes xmasTipIn { from { opacity: 0; transform: translateY(14px) scale(.96); } }
+@media (prefers-color-scheme: dark) { .xmas-tip { box-shadow: 0 10px 30px rgba(0, 0, 0, .45), 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent); } }
+@media (max-width: 760px) {
+  .xmas-tip { left: 12px; right: 12px; bottom: auto; top: 70px; }
+  .xmas-tip-main { flex: 1; }
+}
+/* 배경 탭에서 두 크리스마스 배경 반짝 */
+#html-presets .chip.xmas-pick { position: relative; overflow: visible; border-color: var(--accent); color: var(--accent); background: var(--accent-soft); animation: xmasGlow 1.5s ease-in-out infinite; }
+#html-presets .chip.xmas-pick::before, #html-presets .chip.xmas-pick::after { content: '✦'; position: absolute; color: #f0b340; pointer-events: none; animation: twinkle 1.3s ease-in-out infinite; }
+#html-presets .chip.xmas-pick::before { top: -9px; right: -4px; font-size: 13px; }
+#html-presets .chip.xmas-pick::after { bottom: -7px; left: -3px; font-size: 9px; animation-delay: .6s; }
+@keyframes xmasGlow { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent); } 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 0%, transparent); } }
+@keyframes twinkle { 0%, 100% { opacity: .25; transform: scale(.7) rotate(0); } 50% { opacity: 1; transform: scale(1.15) rotate(20deg); } }
