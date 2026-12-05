@@ -8154,7 +8154,13 @@ const RESETS = [
   { id: 'text', icon: 'text', title: '글 지우기', desc: '입력한 글과 제목 · 출처 · 제작자를 비워요', done: '글을 비웠어요',
     run() { state.text = ''; state.title = ''; state.credit = ''; state.creator = ''; state.overrides = {}; state.memoPos = {}; state.memoStyle = {}; state.images = {}; state.stickers = []; } },
   { id: 'all', icon: 'refresh', title: '전부 처음부터', desc: '글 · 캐릭터 · 디자인 · 대사 인식 설정까지 모두 처음 상태로', done: '처음 상태로 되돌렸어요', danger: true,
-    run() { state = copyState(DEFAULTS); autoTried.clear(); } },
+    run() {
+      // 『어린 왕자』 예시는 처음 접속했을 때만: 초기화하면 글 · 제목 · 출처 · 예시 인물 없이 빈 상태로
+      state = copyState(DEFAULTS);
+      Object.assign(state, { text: '', title: '', subtitle: '', credit: '', creator: '' });
+      state.chars = state.chars.filter((c) => !isSampleChar(c));
+      autoTried.clear();
+    } },
 ];
 function runReset(id) {
   const r = RESETS.find((x) => x.id === id);
