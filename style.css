@@ -2206,7 +2206,7 @@ html.xmas .toast button { color: #ff9ca2; }
 .xmas-tip-text b { font-size: 14px; font-weight: 700; color: var(--text, #191f28); }
 .xmas-tip-text small { font-size: 12px; color: var(--accent); font-weight: 600; }
 .xmas-tip-go { margin-left: auto; padding-left: 6px; font-size: 20px; line-height: 1; color: var(--accent); }
-.xmas-tip-x { flex: none; align-self: flex-start; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: none; color: #8b95a1; font-size: 15px; line-height: 22px; cursor: pointer; }
+.xmas-tip-x { flex: none; align-self: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: none; color: #8b95a1; font-size: 15px; line-height: 22px; cursor: pointer; }
 .xmas-tip-x:hover { background: rgba(139, 149, 161, .15); }
 @keyframes xmasTipIn { from { opacity: 0; transform: translateY(14px) scale(.96); } }
 @media (prefers-color-scheme: dark) { .xmas-tip { box-shadow: 0 10px 30px rgba(0, 0, 0, .45), 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent); } }

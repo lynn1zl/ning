@@ -8148,7 +8148,7 @@ function showXmasTip() {
   const tip = h('div', { class: 'xmas-tip', role: 'status' },
     h('button', { type: 'button', class: 'xmas-tip-main', onclick: go },
       h('span', { class: 'xmas-tip-ico', html: BRAND_XMAS }),
-      h('span', { class: 'xmas-tip-text' }, h('b', {}, '크리스마스 배경이 나왔어요'), h('small', {}, '12월에만 · 배경 2종 보러 가기')),
+      h('span', { class: 'xmas-tip-text' }, h('b', {}, '크리스마스 스킨 보러 가기')),
       h('span', { class: 'xmas-tip-go', 'aria-hidden': 'true' }, '›')),
     h('button', { type: 'button', class: 'xmas-tip-x', 'aria-label': '닫기', onclick: close }, '×'));
   document.body.append(tip);
