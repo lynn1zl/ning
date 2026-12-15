@@ -1189,7 +1189,7 @@ function decoratedName(t) {
   return name;
 }
 const cleanName = (n) => (n || '').replace(/\*\*|__|~~|==/g, '').trim();
-const FORCE_RE = /^\[(나레이션|대사|지문|말풍선)\]\s?(.*)$/; // 예전 표시([지문] · [말풍선])도 그대로 인식
+const FORCE_RE = /^\[(나레이션|대사|지문|말풍선)(?:\s*[:：]\s*([^\]]{1,24}))?\]\s?(.*)$/; // [대사:이름]도 · 예전 표시([지문] · [말풍선])도 그대로 인식
 const NAME_LINE = /^([\p{L}\p{N}].{0,23}?)\s*(?:[—―–]+|-{2,}|[:：|｜ㅣ│▶▷»>])\s*$/u;
 
 function parseText() {
@@ -1310,9 +1310,9 @@ function parseText() {
     const forced = line.match(FORCE_RE);
     if (forced) {
       pendingName = null;
-      const body = forced[2].trim();
+      const body = forced[3].trim();
       if (forced[1] === '나레이션' || forced[1] === '지문') { if (body) narr(body); }
-      else if (body) { const w = matchFormat(body, rules); bubble(w ? w.inner : body, body, null); }
+      else if (body) { const w = matchFormat(body, rules); bubble(w ? w.inner : body, body, (forced[2] || '').trim() || null); }
       continue;
     }
     // 대사 바로 아랫줄의 ( ) 는 번역 · 부연으로 보고 같은 말풍선 안에 붙임
@@ -8457,6 +8457,34 @@ setTimeout(showXmasTip, 1100);
   // 글 모양으로 나눈 대사만: 기울임 줄(나레이션)은 빼고 나머지는 대사로
   // - 닝췌기가 원래 대사로 알아보는 줄(이름 · 따옴표)은 그대로 둬서 화자가 유지되게
   // - 그 밖의 줄만 [대사] 표시 (이름 없는 대사) · 외국어 줄 바로 다음 한국어 줄은 ( )로 같은 말풍선의 번역
+  /* 공통 규칙: 내 '대사 인식' 설정과 상관없이 흔한 채팅 형식을 알아봄
+     (이름 | "대사" · 이름: 대사 · [이름] 대사 · 이름만 있는 줄 · "" “” '' 「」 『』 따옴표) */
+  const UNIVERSAL = { formats: ['dq', 'sq', 'corner', 'wcorner'], custom: [], mode: 'marked', auto: true, nameless: 'none' };
+  const parseWith = (text, over) => {
+    const sp = state.parse, st = state.text;
+    state.parse = { ...sp, ...over };
+    state.text = text;
+    try { return parseText(); } finally { state.parse = sp; state.text = st; }
+  };
+  const sameBubbles = (a, b) => {
+    const x = a.filter((k) => k.type === 'bubble'), y = b.filter((k) => k.type === 'bubble');
+    return x.length === y.length && x.every((k, i) => k.inner === y[i].inner && (k.name || '') === (y[i].name || ''));
+  };
+  const markBubble = (b) => [`[대사${b.name ? `:${b.name}` : ''}] ${b.inner}`, ...(b.tl || []).map((t) => `(${t.inner})`)];
+  // 가져온 글을 공통 규칙으로 정리 · 대사 신호(따옴표 · 이름)가 없거나 내 설정과 결과가 같으면 null (그대로 넣음)
+  function autoText(text, dialogueOnly) {
+    const uni = parseWith(text, UNIVERSAL);
+    if (!uni.some((b) => b.type === 'bubble')) return null;
+    const mine = parseWith(text, {});
+    if (sameBubbles(uni, mine)) return null; // 내 설정으로도 똑같이 읽히면 그대로
+    const out = [];
+    for (const b of uni) {
+      if (b.type === 'bubble') out.push(...markBubble(b), '');
+      else if (b.type === 'narr' && !dialogueOnly) out.push(bubbleAlone(b.text) ? `[나레이션] ${b.text}` : b.text, '');
+    }
+    return out.join('\n').trim();
+  }
+  const universalAlone = (line) => { const r = parseWith(line, UNIVERSAL); return r.length === 1 && r[0].type === 'bubble' ? r[0] : null; };
   const bubbleAlone = (line) => {
     const saved = state.text;
     state.text = line;
@@ -8485,8 +8513,11 @@ setTimeout(showXmasTip, 1100);
       }
       if (any && gap) out.push('');
       const b = bubbleAlone(t);
-      out.push(b ? t : `[대사] ${body}`);
-      any = true; prevForeign = isForeign(b ? b.inner : body); gap = 0;
+      const u = b ? null : universalAlone(t);
+      if (b) out.push(t);
+      else if (u) out.push(`[대사${u.name ? `:${u.name}` : ''}] ${u.inner}`);
+      else out.push(`[대사] ${body}`);
+      any = true; prevForeign = isForeign(b ? b.inner : u ? u.inner : body); gap = 0;
     }
     return out.join('\n');
   };
@@ -8504,10 +8535,11 @@ setTimeout(showXmasTip, 1100);
     const ch = speaker ? findChar(speaker) : null;
     const hasStyle = Array.isArray(styled) && styled.some((x) => x && x.it) && styled.some((x) => x && !x.it && String(x.t || '').trim());
     if (ch) text = withSpeaker(text, ch.name.trim());
-    else if (kind === 'raw' && hasStyle) text = styledText(styled, true); // 토끼: 사이트 글 모양(기울임 = 나레이션)이 있으면 그걸로 나눔
+    else if (kind === 'raw' && hasStyle) text = styledText(styled, true); // 토끼: 사이트 글 모양(기울임 · 색)이 있으면 그걸로 나눔
+    else if (kind === 'raw') text = autoText(text, false) ?? text; // 없으면 공통 규칙(따옴표 · 이름) → 내 설정과 다를 때만 표시
     else if (kind === 'cut') {
       // 가위: 사이트 글 모양(기울임 = 나레이션)이 있으면 그걸로, 없으면 내 설정대로 나눴을 때 말풍선이 되는 줄만
-      text = hasStyle ? styledText(styled, false) : keepBubbleLines(text).text;
+      text = hasStyle ? styledText(styled, false) : (autoText(text, true) ?? keepBubbleLines(text).text);
       if (!text.trim()) { toast('말풍선으로 인식된 대사가 없어서 넣지 않았어요'); return; }
     } else if (kind === 'narr') text = withMark(text, '나레이션');
     else if (kind === 'bubble') text = withMark(text, '대사');
