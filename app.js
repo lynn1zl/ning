@@ -1278,13 +1278,15 @@ function parseText() {
   const bareOk = (t, next) => findChar(t) || bareCount[t] >= 2 || HAS_CJK.test(plainOf(next));
   let pendingName = null;
 
+  let curLine = -1; // 지금 읽는 원문 줄 (나레이션 지우기에서 씀)
   const narr = (text) => {
     const prev = out[out.length - 1];
-    out.push({ type: 'narr', text, ind: !!prev && prev.type === 'narr' });
+    out.push({ type: 'narr', text, ind: !!prev && prev.type === 'narr', src: curLine });
   };
   let blanks = 0;
   for (let li = 0; li < lines.length; li++) {
     const line = lines[li].trim();
+    curLine = li;
     if (!line) { blanks++; continue; }
     if (FN_DEF_RE.test(line)) continue;
     if (/^>>/.test(line)) {
@@ -1333,19 +1335,19 @@ function parseText() {
       if (w) { bubble(w.inner, line, prevB.name); continue; }
     }
     // 장 나누기: '--- 다음 장' 줄에서 다음 카드로
-    if (PB_RE.test(line)) { out.push({ type: 'pagebreak' }); continue; }
+    if (PB_RE.test(line)) { out.push({ type: 'pagebreak', src: li }); continue; }
     if (TBL_ROW.test(line) && tableCells(line).length >= 2) {
       const rows = [line];
       while (li + 1 < lines.length && TBL_ROW.test(lines[li + 1].trim())) rows.push(lines[++li].trim());
-      out.push(tableBlock(rows, li - rows.length + 1));
+      out.push(Object.assign(tableBlock(rows, li - rows.length + 1), { srcs: rows.map((_, k) => li - rows.length + 1 + k) }));
       continue;
     }
     const hrm = line.match(HR_RE);
-    if (hrm && (!hrm[2] || HR_BY_NAME[hrm[2]])) { out.push({ type: 'hr', kind: hrm[2] ? HR_BY_NAME[hrm[2]] : 'line', line: li }); continue; }
+    if (hrm && (!hrm[2] || HR_BY_NAME[hrm[2]])) { out.push({ type: 'hr', kind: hrm[2] ? HR_BY_NAME[hrm[2]] : 'line', line: li, src: li }); continue; }
     const bxm = line.match(/^!\[[^\]]*\]\(box:([\w-]+)\)$/);
-    if (bxm) { if (state.boxes && state.boxes[bxm[1]] && boxAllowed(state.boxes[bxm[1]])) out.push({ type: 'box', id: bxm[1] }); continue; }
+    if (bxm) { if (state.boxes && state.boxes[bxm[1]] && boxAllowed(state.boxes[bxm[1]])) out.push({ type: 'box', id: bxm[1], src: li }); continue; }
     const im = line.match(/^!\[([^\]]*)\]\(img:([\w-]+)\)$/);
-    if (im) { if (state.images[im[2]]) out.push({ type: 'img', id: im[2], alt: im[1] }); continue; }
+    if (im) { if (state.images[im[2]]) out.push({ type: 'img', id: im[2], alt: im[1], src: li }); continue; }
 
     // 윗줄에서 이름만 따로 나온 경우
     if (pendingName) {
@@ -3323,7 +3325,59 @@ function scheduleAutoChars(blocks) {
   }, 1500);
 }
 
+/* 나레이션 지우기: 말풍선(대사)만 남기고 나머지(나레이션 · 표 · 구분선 · 이미지 · 상자 · 장 나누기)를 글에서 지움 (되돌리기 가능)
+   - 지운 줄에 달린 메모(>>)와, 남은 글에서 쓰지 않게 된 각주도 함께
+   - 지운 자리에 남는 빈 줄은 정리하고, 원래 있던 장면 여백(빈 줄 두 개)은 그대로 */
+function nonBubbleLines() {
+  const drop = new Set();
+  for (const b of parseText()) {
+    if (b.type === 'bubble' || b.type === 'gap') continue;
+    if (Array.isArray(b.srcs)) b.srcs.forEach((i) => drop.add(i));
+    else if (b.src >= 0) drop.add(b.src);
+  }
+  return drop;
+}
+function deleteNarration() {
+  const lines = state.text.replace(/\r/g, '').split('\n');
+  const drop = nonBubbleLines();
+  if (!drop.size) { toast('지울 나레이션이 없어요'); return; }
+  // 메모 줄(>>)은 바로 위 글줄을 따라감
+  let owner = -1;
+  lines.forEach((l, i) => {
+    const t = l.trim();
+    if (!t || FN_DEF_RE.test(t)) return;
+    if (/^>>/.test(t)) { if (drop.has(owner)) drop.add(i); return; }
+    owner = i;
+  });
+  // 남은 글에서 쓰지 않는 각주 정의는 지움
+  const used = new Set();
+  lines.forEach((l, i) => { if (!drop.has(i) && !FN_DEF_RE.test(l.trim())) for (const m of l.matchAll(FN_REF_RE)) used.add(m[1]); });
+  lines.forEach((l, i) => { const m = l.trim().match(FN_DEF_RE); if (m && !used.has(m[1])) drop.add(i); });
+  commit();
+  const out = [];
+  let removed = false;
+  lines.forEach((l, i) => {
+    if (drop.has(i)) { removed = true; return; }
+    if (!l.trim()) {
+      if (removed && (!out.length || !out[out.length - 1].trim())) return; // 지운 자리에 빈 줄이 겹치면 하나만
+    } else removed = false;
+    out.push(l);
+  });
+  while (out.length && !out[0].trim()) out.shift();
+  while (out.length && !out[out.length - 1].trim()) out.pop();
+  state.text = out.join('\n');
+  src.value = state.text;
+  changed(); commit();
+  toast(`말풍선만 남기고 ${drop.size}줄을 지웠어요`, { label: '되돌리기', fn: undo }, 4200);
+}
+
 function updateAutoCard() {
+  const nb = $('#narr-btn');
+  if (nb) {
+    const n = nonBubbleLines().size;
+    nb.disabled = !n;
+    $('#narr-desc').textContent = n ? '나레이션 · 표 · 구분선 등을 모두 지워요 (되돌리기 가능)' : '말풍선 말고는 지울 게 없어요';
+  }
   const btn = $('#auto-btn');
   if (!btn) return;
   const P = state.parse;
@@ -3393,6 +3447,7 @@ const SCHEMA = {
   text: [
     { sec: '대사 인식', note: '말풍선을 누르면 캐릭터 · 위치 · 모양을 바꾸거나 다시 글로 되돌릴 수 있어요.', rows: [
       { t: 'autoDialog' },
+      { t: 'narrDelete' },
       { t: 'formats' },
       { t: 'mode' },
       { t: 'switch', p: 'parse.strip', l: '말풍선에서 기호 숨기기' },
@@ -3865,6 +3920,13 @@ function fieldEl(d) {
         toast(on ? '대사를 모두 말풍선으로 바꿨어요' : '말풍선을 글로 되돌렸어요', { label: '되돌리기', fn: undo });
       });
       el = h('div', { class: 'row auto-card' }, h('div', { class: 'row-label' }, h('strong', {}, '대사 → 말풍선'), desc), btn);
+      break;
+    }
+
+    case 'narrDelete': {
+      const desc = h('small', { id: 'narr-desc' });
+      const btn = h('button', { type: 'button', class: 'btn btn-sm', id: 'narr-btn', onclick: deleteNarration }, '나레이션 지우기');
+      el = h('div', { class: 'row' }, h('div', { class: 'row-label' }, '말풍선만 남기기', desc), btn);
       break;
     }
 
@@ -4410,6 +4472,7 @@ const FIND_PANE = { text: 'text', bubble: 'bubble', typo: 'typo', canvas: 'canva
 // 설정 칸 말고도 찾을 수 있는 곳
 const FIND_EXTRA = [
   ['템플릿', 'tpl', '#template-grid', '디자인 한 번에 바꾸기 테마'],
+  ['나레이션 지우기', 'text', '#narr-btn', '지문 삭제 대사만 말풍선만 남기기 나레이션 삭제'],
   ['캐릭터 추가', 'chars', '#btn-add-char', '사람 인물 등장인물'],
   ['캐릭터 한 번에 여러 명', 'chars', '#bulk-names', '사람 이름 쉼표'],
   ['캐릭터 별명 · 보일 이름', 'chars', '#chars-list', '닉네임 다른 이름 설명'],
