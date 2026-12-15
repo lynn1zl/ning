@@ -8454,8 +8454,14 @@ setTimeout(showXmasTip, 1100);
   };
   // 나레이션 · 이름 없는 대사로 보낸 조각: 줄마다 [나레이션] · [대사] 표시 (닝췌기에서 표시를 지우면 다시 자동으로)
   const withMark = (text, mark) => text.split('\n').map((l) => (l.trim() ? `[${mark}] ${l.trim()}` : l)).join('\n');
-  // 글 모양으로 나눈 대사만: 기울임 줄(나레이션)은 빼고, 나머지 줄은 이름 없는 대사로
-  // (외국어 줄 바로 다음 한국어 줄은 번역으로 같은 말풍선에 · 따옴표로 감싼 대사는 따옴표 빼고)
+  // 글 모양으로 나눈 대사만: 기울임 줄(나레이션)은 빼고 나머지는 대사로
+  // - 닝췌기가 원래 대사로 알아보는 줄(이름 · 따옴표)은 그대로 둬서 화자가 유지되게
+  // - 그 밖의 줄만 [대사] 표시 (이름 없는 대사) · 외국어 줄 바로 다음 한국어 줄은 ( )로 같은 말풍선의 번역
+  const bubbleAlone = (line) => {
+    const saved = state.text;
+    state.text = line;
+    try { const r = parseText(); return r.length === 1 && r[0].type === 'bubble' ? r[0] : null; } finally { state.text = saved; }
+  };
   const styledDialogue = (styled) => {
     const out = [];
     let prevForeign = false, gap = 0, any = false;
@@ -8465,14 +8471,15 @@ setTimeout(showXmasTip, 1100);
       if (it) { gap = 1; prevForeign = false; continue; }
       const w = matchFormat(t, dialogueRules());
       const body = w ? w.inner : t;
-      if (prevForeign && gap <= 1 && HAS_HANGUL.test(plainOf(body))) {
+      if (prevForeign && gap <= 1 && HAS_HANGUL.test(plainOf(body)) && !splitSpeaker(t)) {
         out.push(/[()（）]/.test(body) ? `[대사] ${body}` : `(${body})`);
         prevForeign = false; gap = 0;
         continue;
       }
       if (any && gap) out.push('');
-      out.push(`[대사] ${body}`);
-      any = true; prevForeign = isForeign(body); gap = 0;
+      const b = bubbleAlone(t);
+      out.push(b ? t : `[대사] ${body}`);
+      any = true; prevForeign = isForeign(b ? b.inner : body); gap = 0;
     }
     return out.join('\n');
   };
