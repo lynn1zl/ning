@@ -8454,7 +8454,29 @@ setTimeout(showXmasTip, 1100);
   };
   // 나레이션 · 이름 없는 대사로 보낸 조각: 줄마다 [나레이션] · [대사] 표시 (닝췌기에서 표시를 지우면 다시 자동으로)
   const withMark = (text, mark) => text.split('\n').map((l) => (l.trim() ? `[${mark}] ${l.trim()}` : l)).join('\n');
-  function importText(text, speaker, mode, kind, preset) {
+  // 글 모양으로 나눈 대사만: 기울임 줄(나레이션)은 빼고, 나머지 줄은 이름 없는 대사로
+  // (외국어 줄 바로 다음 한국어 줄은 번역으로 같은 말풍선에 · 따옴표로 감싼 대사는 따옴표 빼고)
+  const styledDialogue = (styled) => {
+    const out = [];
+    let prevForeign = false, gap = 0, any = false;
+    for (const { t: raw, it } of styled) {
+      const t = String(raw || '').trim();
+      if (!t) { gap++; continue; }
+      if (it) { gap = 1; prevForeign = false; continue; }
+      const w = matchFormat(t, dialogueRules());
+      const body = w ? w.inner : t;
+      if (prevForeign && gap <= 1 && HAS_HANGUL.test(plainOf(body))) {
+        out.push(/[()（）]/.test(body) ? `[대사] ${body}` : `(${body})`);
+        prevForeign = false; gap = 0;
+        continue;
+      }
+      if (any && gap) out.push('');
+      out.push(`[대사] ${body}`);
+      any = true; prevForeign = isForeign(body); gap = 0;
+    }
+    return out.join('\n');
+  };
+  function importText(text, speaker, mode, kind, preset, styled) {
     text = String(text).replace(/\r/g, '').slice(0, 200000).trim();
     if (!text) return;
     // 도우미에서 고른 프리셋: 바뀌었을 때만 적용 (니니닝에서 고친 설정을 매번 덮지 않게)
@@ -8468,8 +8490,8 @@ setTimeout(showXmasTip, 1100);
     const ch = speaker ? findChar(speaker) : null;
     if (ch) text = withSpeaker(text, ch.name.trim());
     else if (kind === 'cut') {
-      // 가위: 내 설정대로 나눴을 때 말풍선이 되는 줄만
-      text = keepBubbleLines(text).text;
+      // 가위: 사이트 글 모양(기울임 = 나레이션)이 있으면 그걸로, 없으면 내 설정대로 나눴을 때 말풍선이 되는 줄만
+      text = Array.isArray(styled) && styled.some((x) => x && x.it) ? styledDialogue(styled) : keepBubbleLines(text).text;
       if (!text.trim()) { toast('말풍선으로 인식된 대사가 없어서 넣지 않았어요'); return; }
     } else if (kind === 'narr') text = withMark(text, '나레이션');
     else if (kind === 'bubble') text = withMark(text, '대사');
@@ -8495,7 +8517,8 @@ setTimeout(showXmasTip, 1100);
     if (d.type === 'hello') { linked = true; post({ type: 'ready' }); sendChars(); }
     if (d.type === 'import' && typeof d.text === 'string') {
       importText(d.text, typeof d.speaker === 'string' ? d.speaker : '', d.mode === 'append' ? 'append' : 'replace',
-        ['narr', 'bubble', 'cut'].includes(d.kind) ? d.kind : 'raw', typeof d.preset === 'string' ? d.preset : '');
+        ['narr', 'bubble', 'cut'].includes(d.kind) ? d.kind : 'raw', typeof d.preset === 'string' ? d.preset : '',
+        Array.isArray(d.styled) ? d.styled.slice(0, 5000).map((x) => ({ t: String((x && x.t) || ''), it: !!(x && x.it) })) : null);
     }
   });
   post({ type: 'ready' }); // 연결 스크립트가 먼저 떠 있던 경우
