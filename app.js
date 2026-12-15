@@ -1046,7 +1046,7 @@ function loadPreviewFont(f, el) {
    ========================================================= */
 /* 지문 형식: 소설마다 다른 대사 표기를 골라서 인식 */
 const DIALOGUE_FORMATS = [
-  { id: 'dq', label: '"텍스트"', pairs: [['"', '"'], ['“', '”'], ['＂', '＂']] },
+  { id: 'dq', label: '"텍스트"', pairs: [['"', '"'], ['“', '”'], ['＂', '＂'], ['❝', '❞'], ['〝', '〞']] },
   { id: 'sq', label: "'텍스트'", pairs: [["'", "'"], ['‘', '’']] },
   { id: 'corner', label: '「텍스트」', pairs: [['「', '」']] },
   { id: 'wcorner', label: '『텍스트』', pairs: [['『', '』']] },
@@ -8493,32 +8493,40 @@ setTimeout(showXmasTip, 1100);
   // withNarr: 토끼(나레이션도 넣음) · 아니면 가위(대사만)
   const styledText = (styled, withNarr) => {
     const out = [];
-    let prevForeign = false, gap = 0, any = false;
-    for (const { t: raw, it } of styled) {
-      const t = String(raw || '').trim();
-      if (!t) { gap++; continue; }
+    let prevForeign = false, gap = 0, any = false, name = '';
+    const lines = styled.map((x) => ({ t: String((x && x.t) || '').trim(), it: !!(x && x.it) }));
+    lines.forEach(({ t, it }, i) => {
+      if (!t) { gap++; return; }
+      const w = matchFormat(t, dialogueRules());
+      const body = w ? w.inner : t;
+      // 외국어 대사 바로 아래(빈 줄 없이)의 한국어 줄은 글 모양이 나레이션 같아도 번역
+      if (prevForeign && HAS_HANGUL.test(plainOf(body)) && !splitSpeaker(t) && (gap === 0 || (!it && gap <= 1))) {
+        out.push(/[()（）]/.test(body) ? `[대사] ${body}` : `(${body})`);
+        prevForeign = false; gap = 0;
+        return;
+      }
       if (it) {
-        if (!withNarr) { gap = 1; prevForeign = false; continue; }
+        name = '';
+        if (!withNarr) { gap = 1; prevForeign = false; return; }
         if (any && gap) out.push('');
         out.push(bubbleAlone(t) ? `[나레이션] ${t}` : t); // 대사로 읽힐 모양이면 나레이션 표시
         any = true; prevForeign = false; gap = 0;
-        continue;
+        return;
       }
-      const w = matchFormat(t, dialogueRules());
-      const body = w ? w.inner : t;
-      if (prevForeign && gap <= 1 && HAS_HANGUL.test(plainOf(body)) && !splitSpeaker(t)) {
-        out.push(/[()（）]/.test(body) ? `[대사] ${body}` : `(${body})`);
-        prevForeign = false; gap = 0;
-        continue;
-      }
+      // 이름만 있는 줄 (바로 아래 대사의 화자): '헤이든' ↵ ❝ … ❞
+      const next = lines[i + 1];
+      if (next && next.t && !next.it && isBareName(t) && !matchFormat(t, dialogueRules())) { name = cleanName(t); gap = 0; return; }
       if (any && gap) out.push('');
-      const b = bubbleAlone(t);
-      const u = b ? null : universalAlone(t);
+      const sp = name;
+      name = '';
+      const b = sp ? null : bubbleAlone(t);
+      const u = b ? null : (universalAlone(t) || universalAlone(`"${body}"`));
       if (b) out.push(t);
-      else if (u) out.push(`[대사${u.name ? `:${u.name}` : ''}] ${u.inner}`);
-      else out.push(`[대사] ${body}`);
-      any = true; prevForeign = isForeign(b ? b.inner : u ? u.inner : body); gap = 0;
-    }
+      else if (u) out.push(...markBubble(sp ? { ...u, name: sp } : u));
+      else out.push(`[대사${sp ? `:${sp}` : ''}] ${body}`);
+      const got = b || u;
+      any = true; prevForeign = !(got && got.tl && got.tl.length) && isForeign(got ? got.inner : body); gap = 0;
+    });
     return out.join('\n');
   };
   function importText(text, speaker, mode, kind, preset, styled) {
