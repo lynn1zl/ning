@@ -8462,13 +8462,20 @@ setTimeout(showXmasTip, 1100);
     state.text = line;
     try { const r = parseText(); return r.length === 1 && r[0].type === 'bubble' ? r[0] : null; } finally { state.text = saved; }
   };
-  const styledDialogue = (styled) => {
+  // withNarr: 토끼(나레이션도 넣음) · 아니면 가위(대사만)
+  const styledText = (styled, withNarr) => {
     const out = [];
     let prevForeign = false, gap = 0, any = false;
     for (const { t: raw, it } of styled) {
       const t = String(raw || '').trim();
       if (!t) { gap++; continue; }
-      if (it) { gap = 1; prevForeign = false; continue; }
+      if (it) {
+        if (!withNarr) { gap = 1; prevForeign = false; continue; }
+        if (any && gap) out.push('');
+        out.push(bubbleAlone(t) ? `[나레이션] ${t}` : t); // 대사로 읽힐 모양이면 나레이션 표시
+        any = true; prevForeign = false; gap = 0;
+        continue;
+      }
       const w = matchFormat(t, dialogueRules());
       const body = w ? w.inner : t;
       if (prevForeign && gap <= 1 && HAS_HANGUL.test(plainOf(body)) && !splitSpeaker(t)) {
@@ -8495,10 +8502,12 @@ setTimeout(showXmasTip, 1100);
       uiState.extPreset = preset; saveUi();
     }
     const ch = speaker ? findChar(speaker) : null;
+    const hasStyle = Array.isArray(styled) && styled.some((x) => x && x.it) && styled.some((x) => x && !x.it && String(x.t || '').trim());
     if (ch) text = withSpeaker(text, ch.name.trim());
+    else if (kind === 'raw' && hasStyle) text = styledText(styled, true); // 토끼: 사이트 글 모양(기울임 = 나레이션)이 있으면 그걸로 나눔
     else if (kind === 'cut') {
       // 가위: 사이트 글 모양(기울임 = 나레이션)이 있으면 그걸로, 없으면 내 설정대로 나눴을 때 말풍선이 되는 줄만
-      text = Array.isArray(styled) && styled.some((x) => x && x.it) ? styledDialogue(styled) : keepBubbleLines(text).text;
+      text = hasStyle ? styledText(styled, false) : keepBubbleLines(text).text;
       if (!text.trim()) { toast('말풍선으로 인식된 대사가 없어서 넣지 않았어요'); return; }
     } else if (kind === 'narr') text = withMark(text, '나레이션');
     else if (kind === 'bubble') text = withMark(text, '대사');
