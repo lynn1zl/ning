@@ -3337,10 +3337,13 @@ function nonBubbleLines() {
   }
   return drop;
 }
-function deleteNarration() {
-  const lines = state.text.replace(/\r/g, '').split('\n');
-  const drop = nonBubbleLines();
-  if (!drop.size) { toast('지울 나레이션이 없어요'); return; }
+// 글에서 말풍선이 되는 줄만 남김 (지금 설정대로 판단) → { text, removed }
+function keepBubbleLines(text) {
+  const saved = state.text;
+  state.text = text;
+  let drop;
+  try { drop = nonBubbleLines(); } finally { state.text = saved; }
+  const lines = String(text).replace(/\r/g, '').split('\n');
   // 메모 줄(>>)은 바로 위 글줄을 따라감
   let owner = -1;
   lines.forEach((l, i) => {
@@ -3353,7 +3356,6 @@ function deleteNarration() {
   const used = new Set();
   lines.forEach((l, i) => { if (!drop.has(i) && !FN_DEF_RE.test(l.trim())) for (const m of l.matchAll(FN_REF_RE)) used.add(m[1]); });
   lines.forEach((l, i) => { const m = l.trim().match(FN_DEF_RE); if (m && !used.has(m[1])) drop.add(i); });
-  commit();
   const out = [];
   let removed = false;
   lines.forEach((l, i) => {
@@ -3365,10 +3367,19 @@ function deleteNarration() {
   });
   while (out.length && !out[0].trim()) out.shift();
   while (out.length && !out[out.length - 1].trim()) out.pop();
-  state.text = out.join('\n');
+  return { text: out.join('\n'), removed: drop.size };
+}
+/* 말풍선만 남기기: 나레이션 · 표 · 구분선 · 이미지 · 상자 · 장 나누기를 글에서 지움 (되돌리기 가능)
+   - 지운 줄에 달린 메모(>>)와, 남은 글에서 쓰지 않게 된 각주도 함께
+   - 지운 자리에 남는 빈 줄은 정리하고, 원래 있던 장면 여백(빈 줄 두 개)은 그대로 */
+function deleteNarration() {
+  if (!nonBubbleLines().size) { toast('지울 나레이션이 없어요'); return; }
+  const r = keepBubbleLines(state.text);
+  commit();
+  state.text = r.text;
   src.value = state.text;
   changed(); commit();
-  toast(`말풍선만 남기고 ${drop.size}줄을 지웠어요`, { label: '되돌리기', fn: undo }, 4200);
+  toast(`말풍선만 남기고 ${r.removed}줄을 지웠어요`, { label: '되돌리기', fn: undo }, 4200);
 }
 
 function updateAutoCard() {
@@ -8456,7 +8467,11 @@ setTimeout(showXmasTip, 1100);
     }
     const ch = speaker ? findChar(speaker) : null;
     if (ch) text = withSpeaker(text, ch.name.trim());
-    else if (kind === 'narr') text = withMark(text, '나레이션');
+    else if (kind === 'cut') {
+      // 가위: 내 설정대로 나눴을 때 말풍선이 되는 줄만
+      text = keepBubbleLines(text).text;
+      if (!text.trim()) { toast('말풍선으로 인식된 대사가 없어서 넣지 않았어요'); return; }
+    } else if (kind === 'narr') text = withMark(text, '나레이션');
     else if (kind === 'bubble') text = withMark(text, '대사');
     commit();
     if (hasSample()) {
@@ -8470,7 +8485,7 @@ setTimeout(showXmasTip, 1100);
     changed(); commit();
     buildChars(); buildFields(); buildQuickInsert();
     setPane('text', false);
-    const how = ch ? ` · ‘${ch.name}’ 대사로` : kind === 'narr' ? ' · 나레이션으로' : kind === 'bubble' ? ' · 대사로' : '';
+    const how = ch ? ` · ‘${ch.name}’ 대사로` : kind === 'narr' ? ' · 나레이션으로' : kind === 'bubble' ? ' · 대사로' : kind === 'cut' ? ' · 말풍선만' : '';
     toast(`${presetName ? `‘${presetName}’ 프리셋으로 · ` : ''}${append ? '이어 붙였어요' : '글을 가져왔어요'}${how}`, { label: '되돌리기', fn: undo }, 4200);
   }
   window.addEventListener('message', (e) => {
@@ -8480,7 +8495,7 @@ setTimeout(showXmasTip, 1100);
     if (d.type === 'hello') { linked = true; post({ type: 'ready' }); sendChars(); }
     if (d.type === 'import' && typeof d.text === 'string') {
       importText(d.text, typeof d.speaker === 'string' ? d.speaker : '', d.mode === 'append' ? 'append' : 'replace',
-        ['narr', 'bubble'].includes(d.kind) ? d.kind : 'raw', typeof d.preset === 'string' ? d.preset : '');
+        ['narr', 'bubble', 'cut'].includes(d.kind) ? d.kind : 'raw', typeof d.preset === 'string' ? d.preset : '');
     }
   });
   post({ type: 'ready' }); // 연결 스크립트가 먼저 떠 있던 경우
