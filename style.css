@@ -2272,10 +2272,21 @@ button.char-av.av-hide { opacity: .35; }
 .card { padding: var(--pad-t, var(--pad)) var(--pad-r, var(--pad)) var(--pad-b, var(--pad)) var(--pad-l, var(--pad)); }
 /* 트위터 헤더: 가려지는 곳 (미리보기 전용 · 저장 이미지에는 안 나옴) */
 .card > .tw-guide { position: absolute !important; inset: 0 !important; width: auto !important; height: auto !important; margin: 0 !important; padding: 0 !important; z-index: 40; pointer-events: none; }
-.tw-band, .tw-profile { position: absolute; left: 0; right: 0; background: rgba(240, 68, 82, .16); box-shadow: inset 0 0 0 1px rgba(240, 68, 82, .55); }
-.tw-profile { right: auto; border-radius: 6px 6px 0 0; background: rgba(240, 68, 82, .2); box-shadow: inset 0 0 0 1.5px rgba(240, 68, 82, .8); }
-.tw-band span, .tw-profile span { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); font: 700 10px/1.2 var(--ui-font, sans-serif); color: #e03131; letter-spacing: -.01em; white-space: nowrap; }
-.tw-profile span { top: 10px; transform: none; }
+.tw-guide { overflow: hidden; font: 700 10px/1.2 var(--ui-font, sans-serif); letter-spacing: -.01em; }
+.tw-guide > * { position: absolute; }
+.tw-crop { top: 0; bottom: 0; background: repeating-linear-gradient(135deg, rgba(49, 130, 246, .18) 0 6px, rgba(49, 130, 246, .08) 6px 12px); box-shadow: inset 0 0 0 1px rgba(49, 130, 246, .5); }
+.tw-crop span { position: absolute; left: 4px; top: 6px; color: #1b64da; writing-mode: vertical-rl; }
+.tw-status { border-radius: 4px; background: rgba(49, 130, 246, .14); box-shadow: inset 0 0 0 1px rgba(49, 130, 246, .45); }
+.tw-status span { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; color: #1b64da; font-weight: 600; opacity: .8; }
+.tw-circle { border-radius: 50%; }
+.tw-circle.tw-app { background: rgba(49, 130, 246, .16); box-shadow: inset 0 0 0 1.5px rgba(49, 130, 246, .75); }
+.tw-circle.tw-web { background: rgba(240, 68, 82, .16); box-shadow: inset 0 0 0 1.5px rgba(240, 68, 82, .8); }
+.tw-circle span { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; white-space: nowrap; }
+.tw-circle.tw-app span { color: #1b64da; }
+.tw-circle.tw-web span { top: 18%; transform: none; color: #e03131; }
+.tw-legend { right: 9%; bottom: 4px; padding: 2px 6px; border-radius: 4px; background: rgba(255, 255, 255, .85); color: #4e5968; font-weight: 600; white-space: nowrap; }
+.tw-legend b.tw-web { color: #e03131; }
+.tw-legend b.tw-app { color: #1b64da; }
 body.exporting .tw-guide { display: none !important; }
 
 /* 닝췌기 발췌 도우미(크롬 확장) 안내 */

@@ -2384,24 +2384,41 @@ function openTypoPop(el) {
 /* 트위터 헤더: 1500×500 (가로 750 × 저장 2x)
    - 위 · 아래 55px씩은 앱 · 웹 상태 표시줄 등에 가려지고, 왼쪽 아래(가로 약 38~442 · 세로 268~500px)는 프로필 사진에 가려짐
    - 처음 고를 때만 알맞은 여백 · 정렬로 맞춰 주고, 그다음은 사용자가 자유롭게 바꿈 */
-const TW_GUIDE = { top: 55 / 500, bottom: 55 / 500, profile: { l: 38 / 1500, r: 442 / 1500, t: 268 / 500 } };
+// 트위터 헤더(1500×500)에서 실제로 가려지는 곳 · 비율(가로는 너비 기준, 세로는 높이 기준)
+// 웹: 3:1 그대로 다 보이고 프로필 사진만 왼쪽 아래에 걸침
+// 앱(아이폰 기준): 헤더가 약 2.5:1이라 양옆이 8%씩 잘리고, 동그란 버튼 · 시계 · 배터리가 위에 겹침
+const TW_GUIDE = {
+  web: { profile: { l: 0.025, w: 0.235, t: 0.634 } },
+  app: {
+    crop: 0.082,
+    profile: { l: 0.101, w: 0.173, t: 0.897 },
+    buttons: [{ l: 0.116, w: 0.087 }, { l: 0.699, w: 0.087 }, { l: 0.801, w: 0.087 }], btnTop: 0.353,
+    status: [{ l: 0.16, r: 0.279 }, { l: 0.696, r: 0.864 }], statusTop: 0.107, statusBottom: 0.235,
+  },
+};
 function applyTwitterHeader() {
   commit();
   const c = state.canvas;
   c.width = 750; c.scale = 2;
   c.valign = 'center'; c.fit = true; c.twGuide = true;
-  // 프로필 사진 자리(왼쪽 약 30%)를 피해 오른쪽에 글 · 위아래는 가림 줄(55px = 27.5)보다 넉넉히
-  c.padSides = { on: true, t: 40, b: 40, l: 240, r: 40 };
+  // 웹 프로필 사진 · 앱 양옆 잘림 · 앱 버튼을 모두 피하는 가운데 자리 (너비 750 기준)
+  c.padSides = { on: true, t: 40, b: 40, l: 200, r: 230 };
   changed(); commit(); buildFields();
-  toast('트위터 헤더(1500×500)로 맞췄어요 · 빨간 부분은 가려질 수 있어요', { label: '되돌리기', fn: undo }, 4200);
+  toast('트위터 헤더(1500×500)로 맞췄어요 · 빨강은 웹, 파랑은 앱에서 가려지는 곳이에요', { label: '되돌리기', fn: undo }, 4200);
 }
 function twitterGuide() {
-  const g = TW_GUIDE;
+  const g = TW_GUIDE, a = g.app;
   const pct = (v) => `${(v * 100).toFixed(2)}%`;
+  // 동그라미: 너비 기준 지름 → 높이는 3배(3:1이라)
+  const circle = (cls, l, w, t, label) => h('div', { class: `tw-circle ${cls}`, style: `left:${pct(l)};width:${pct(w)};top:${pct(t)};height:${pct(w * 3)}` }, label ? h('span', {}, label) : null);
   return h('div', { class: 'tw-guide', 'aria-hidden': 'true' },
-    h('div', { class: 'tw-band', style: `top:0;height:${pct(g.top)}` }, h('span', {}, '앱 · 웹에서 가려질 수 있어요')),
-    h('div', { class: 'tw-band', style: `bottom:0;height:${pct(g.bottom)}` }),
-    h('div', { class: 'tw-profile', style: `left:${pct(g.profile.l)};width:${pct(g.profile.r - g.profile.l)};top:${pct(g.profile.t)};bottom:0` }, h('span', {}, '프로필 사진')));
+    h('div', { class: 'tw-crop', style: `left:0;width:${pct(a.crop)}` }, h('span', {}, '앱에서 잘림')),
+    h('div', { class: 'tw-crop', style: `right:0;width:${pct(a.crop)}` }),
+    ...a.status.map((x, i) => h('div', { class: 'tw-status', style: `left:${pct(x.l)};width:${pct(x.r - x.l)};top:${pct(a.statusTop)};height:${pct(a.statusBottom - a.statusTop)}` }, h('span', {}, i ? '앱 배터리' : '앱 시계'))),
+    ...a.buttons.map((b, i) => circle('tw-app', b.l, b.w, a.btnTop, i === 1 ? '앱 버튼' : '')),
+    circle('tw-app', a.profile.l, a.profile.w, a.profile.t, ''),
+    circle('tw-web', g.web.profile.l, g.web.profile.w, g.web.profile.t, '웹 프로필'),
+    h('div', { class: 'tw-legend' }, h('b', { class: 'tw-web' }, '웹'), ' · ', h('b', { class: 'tw-app' }, '앱'), '에서 가려지는 곳 · 저장 이미지엔 안 나와요'));
 }
 
 function ratioHeight(W) {
@@ -3708,7 +3725,7 @@ const SCHEMA = {
       { t: 'slider', p: 'canvas.padSides.b', l: '아래 여백', min: 0, max: 400, step: 2, u: 'px', show: () => (state.canvas.padSides || {}).on },
       { t: 'slider', p: 'canvas.padSides.l', l: '왼쪽 여백', min: 0, max: 400, step: 2, u: 'px', show: () => (state.canvas.padSides || {}).on },
       { t: 'slider', p: 'canvas.padSides.r', l: '오른쪽 여백', min: 0, max: 400, step: 2, u: 'px', show: () => (state.canvas.padSides || {}).on },
-      { t: 'switch', p: 'canvas.twGuide', l: '트위터에서 가려지는 곳 표시', sub: '빨간 부분은 앱 · 웹에서 가려질 수 있어요 · 저장 이미지에는 안 나와요', show: () => state.canvas.ratio === '3:1' },
+      { t: 'switch', p: 'canvas.twGuide', l: '트위터에서 가려지는 곳 표시', sub: '빨강은 웹, 파랑은 휴대폰 앱에서 가려지는 곳 (앱은 양옆이 조금 잘려요) · 저장 이미지에는 안 나와요', show: () => state.canvas.ratio === '3:1' },
     ] },
   ],
   canvasbg: [
