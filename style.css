@@ -2277,3 +2277,19 @@ button.char-av.av-hide { opacity: .35; }
 .tw-band span, .tw-profile span { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); font: 700 10px/1.2 var(--ui-font, sans-serif); color: #e03131; letter-spacing: -.01em; white-space: nowrap; }
 .tw-profile span { top: 10px; transform: none; }
 body.exporting .tw-guide { display: none !important; }
+
+/* 닝췌기 발췌 도우미(크롬 확장) 안내 */
+.ext-btn { height: 36px; padding: 0 12px; font-size: 13.5px; }
+@media (max-width: 900px) { .ext-btn { display: none; } }
+.ext-box { width: min(600px, 100%); }
+.ext-badge { display: inline-block; margin-bottom: 8px; padding: 3px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 700; }
+.ext-body { padding: 10px 24px 4px; overflow: auto; }
+.ext-demo { display: block; width: 100%; aspect-ratio: 5 / 3; border-radius: 14px; background: #f2f4f6; box-shadow: 0 0 0 1px var(--hair), 0 8px 24px rgba(0, 20, 50, .08); object-fit: cover; }
+.ext-points { margin: 16px 0 0; padding: 0; list-style: none; display: grid; gap: 7px; font-size: 14px; line-height: 1.55; color: var(--text-2); }
+.ext-points li { position: relative; padding-left: 16px; }
+.ext-points li::before { content: ''; position: absolute; left: 4px; top: .7em; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+.ext-points b { color: var(--text); font-weight: 700; }
+.ext-note { margin: 14px 0 4px; padding: 12px 14px; border-radius: 12px; background: var(--fill, #f2f4f6); font-size: 12.5px; line-height: 1.65; color: var(--text-2); }
+.ext-note b { margin-right: 6px; color: var(--text); }
+.ext-note a { color: var(--accent); }
+#ext-notice .modal-actions .btn { text-decoration: none; }

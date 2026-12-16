@@ -18,7 +18,7 @@
 <noscript><link rel="stylesheet" crossorigin="anonymous" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.min.css"></noscript>
 <!-- 12월에만 크리스마스 테마 (주소 끝에 ?xmas=1 로 미리 보기 · ?xmas=0 으로 끄기) -->
 <script>(function () { var q = /[?&]xmas=([01])/.exec(location.search); if (q ? q[1] === '1' : new Date().getMonth() === 11) document.documentElement.classList.add('xmas'); })();</script>
-<link rel="stylesheet" href="style.css?v=1797396899">
+<link rel="stylesheet" href="style.css?v=1797417609">
 <style id="gen-style"></style>
 <style id="skin-style"></style>
 </head>
@@ -34,6 +34,7 @@
       <button type="button" class="icon-btn" id="btn-redo" title="다시 실행 (Ctrl/⌘ + Shift + Z)" aria-label="다시 실행"></button>
     </div>
     <div class="appbar-right">
+      <button type="button" class="btn btn-soft ext-btn" id="btn-ext" title="닝췌기 발췌 도우미 (크롬 확장 프로그램)"><span class="btn-icon" data-icon="puzzle"></span><span class="btn-label">발췌 도우미</span></button>
       <div class="menu-wrap">
         <button type="button" class="icon-btn" id="btn-more" aria-label="더 보기" aria-haspopup="true"></button>
         <div class="menu" id="menu" hidden>
@@ -42,6 +43,7 @@
           <button type="button" data-act="export-json">작업 전체 내보내기 (글 포함)</button>
           <label>작업 전체 불러오기<input type="file" id="file-import-json" accept="application/json,.json" hidden></label>
           <div class="menu-sep"></div>
+          <button type="button" data-act="ext">닝췌기 발췌 도우미 (크롬 확장)</button>
           <button type="button" data-act="help">작성 튜토리얼 · 단축키</button>
           <button type="button" data-act="reset" class="danger">초기화…</button>
           <div class="menu-sep"></div>
@@ -178,6 +180,33 @@
 
 <div id="pop" class="pop" hidden></div>
 
+<div id="ext-notice" class="modal" hidden>
+  <div class="modal-box narrow ext-box" role="dialog" aria-modal="true" aria-labelledby="ext-title">
+    <div class="modal-head">
+      <div>
+        <span class="ext-badge">NEW · 크롬 확장 프로그램</span>
+        <h3 id="ext-title">닝췌기 발췌 도우미</h3>
+        <p class="modal-sub">플랫폼에서 글을 드래그하면 버튼 하나로 닝췌기에 바로 옮겨 와요.</p>
+      </div>
+      <button type="button" class="icon-btn" data-close aria-label="닫기"></button>
+    </div>
+    <div class="ext-body">
+      <video class="ext-demo" src="media/ext-demo.mp4" poster="media/ext-demo.jpg" autoplay muted loop playsinline preload="metadata" aria-label="사용 예시: 글을 드래그하고 토끼 버튼을 누르면 닝췌기에 말풍선으로 들어가요"></video>
+      <ul class="ext-points">
+        <li><b>🐰 자동 인식</b> 나레이션 · 대사를 알아서 구분해요 (따옴표 · 기울임 · 글자 색)</li>
+        <li><b>✂ 대사만</b> · <b>≡ 나레이션</b> · <b>캐릭터 얼굴</b>을 누르면 그 캐릭터 대사로</li>
+        <li>계속 드래그하면 닝췌기 한 페이지에 이어 붙어요</li>
+        <li>컴퓨터의 크롬 · 웨일 · 엣지에서 쓸 수 있어요 (휴대폰은 아직 안 돼요)</li>
+      </ul>
+      <p class="ext-note"><b>안내</b> 이 확장 프로그램은 Claude와 함께 바이브 코딩으로 만들었어요. 크롬 웹스토어 심사를 한 번 거쳤지만, 보안이 걱정되는 분은 설치 전에 한 번 더 고민해 주세요. 직접 켠 사이트에서 드래그한 글자만 읽고, 어디에도 보내거나 저장하지 않아요. <a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a></p>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-soft" data-dismiss>닫기</button>
+      <a class="btn btn-primary" href="https://chromewebstore.google.com/detail/flcmhhjmkeccieeolgpcijgleefpelgf" target="_blank" rel="noopener"><span class="btn-icon" data-icon="puzzle"></span>크롬 웹스토어에서 설치</a>
+    </div>
+  </div>
+</div>
+
 <div id="result" class="modal" hidden>
   <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="result-title">
     <div class="modal-head">
@@ -302,6 +331,6 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="app.js?v=1797396899" defer></script>
+<script src="app.js?v=1797417609" defer></script>
 </body>
 </html>

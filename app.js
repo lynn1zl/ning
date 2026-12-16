@@ -15,6 +15,7 @@ const ICONS = {
   redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
   more: '<circle cx="5.5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="18.5" cy="12" r="1.3" fill="currentColor"/>',
   download: '<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>',
+  puzzle: '<path d="M10 4.5a2 2 0 1 1 4 0V6h3.5a1 1 0 0 1 1 1v3.5H17a2 2 0 1 0 0 4h1.5V18a1 1 0 0 1-1 1H14v-1.5a2 2 0 1 0-4 0V19H6.5a1 1 0 0 1-1-1v-3.5H7a2 2 0 1 0 0-4H5.5V7a1 1 0 0 1 1-1H10z"/>',
   share: '<path d="M12 15V4M8 8l4-4 4 4"/><path d="M6 12v6a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-6"/>',
   copy: '<rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
@@ -8393,11 +8394,25 @@ function showTapHint() {
 }
 setTimeout(showTapHint, 700);
 
+/* 닝췌기 발췌 도우미(크롬 확장) 안내: 머리줄 버튼 · 메뉴에서 열고, 컴퓨터로 처음 오면 한 번 자동으로 */
+function openExtNotice() {
+  openModal('#ext-notice');
+  const v = $('#ext-notice video');
+  if (v) { v.currentTime = 0; v.play().catch(() => {}); }
+  uiState.extNoticeSeen = true; saveUi();
+}
+$('#btn-ext').addEventListener('click', openExtNotice);
+$$('#ext-notice [data-dismiss]').forEach((b) => b.addEventListener('click', () => { $('#ext-notice').hidden = true; }));
+// 창을 닫으면 그다음 안내(크리스마스 등)를 이어서
+new MutationObserver(() => { if ($('#ext-notice').hidden) setTimeout(() => window.showXmasTip && window.showXmasTip(), 400); }).observe($('#ext-notice'), { attributes: true, attributeFilter: ['hidden'] });
+if (!uiState.extNoticeSeen && !isMobile() && !/[?&]from=ext\b/.test(location.search)) setTimeout(openExtNotice, 900);
+
 /* 12월 · 처음 한 번만: 크리스마스 배경 추천 (누르면 배경 탭으로 가서 두 배경을 반짝 표시) */
 const XMAS_BGS = ['크리스마스 파티', '크리스마스 카드'];
 function afterTapHint() { if (isMobile()) setTimeout(showXmasTip, 400); }
 function showXmasTip() {
   if (!isXmas || uiState.xmasTipSeen || $('.xmas-tip')) return;
+  if (!$('#ext-notice').hidden) return; // 확장 안내 창을 닫은 뒤에
   // 휴대폰은 화면이 좁아서 첫 안내(미리보기 누르기)를 닫은 다음에 보여 줌
   if (isMobile() && $('.tap-hint')) return;
   const close = () => { tip.classList.add('out'); setTimeout(() => tip.remove(), 250); uiState.xmasTipSeen = true; saveUi(); };
@@ -8426,6 +8441,7 @@ function showXmasTip() {
   document.body.append(tip);
 }
 setTimeout(showXmasTip, 1100);
+window.showXmasTip = showXmasTip;
 
 /* 확장 프로그램 '니니닝 발췌 도우미' 연결
    - 확장이 켠 사이트에서 보낸 글을 받아 발췌 (주소에 글을 싣지 않아 방문 기록에 남지 않음)
@@ -8627,6 +8643,7 @@ document.addEventListener('click', (e) => {
   $('#menu').hidden = true;
   const a = act.dataset.act;
   if (a === 'help') openModal('#help');
+  else if (a === 'ext') openExtNotice();
   else if (a === 'folder') pickFolder();
   else if (a === 'export-json') {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
