@@ -2414,7 +2414,7 @@ function twitterGuide() {
   return h('div', { class: 'tw-guide', 'aria-hidden': 'true' },
     h('div', { class: 'tw-crop', style: `left:0;width:${pct(a.crop)}` }, h('span', {}, '앱에서 잘림')),
     h('div', { class: 'tw-crop', style: `right:0;width:${pct(a.crop)}` }),
-    ...a.status.map((x, i) => h('div', { class: 'tw-status', style: `left:${pct(x.l)};width:${pct(x.r - x.l)};top:${pct(a.statusTop)};height:${pct(a.statusBottom - a.statusTop)}` }, h('span', {}, i ? '앱 배터리' : '앱 시계'))),
+    ...a.status.map((x, i) => h('div', { class: 'tw-status', style: `left:${pct(x.l)};width:${pct(x.r - x.l)};top:${pct(a.statusTop)};height:${pct(a.statusBottom - a.statusTop)}` }, h('span', {}, i ? '휴대폰 배터리' : '휴대폰 시계'))),
     ...a.buttons.map((b, i) => circle('tw-app', b.l, b.w, a.btnTop, i === 1 ? '앱 버튼' : '')),
     circle('tw-app', a.profile.l, a.profile.w, a.profile.t, ''),
     circle('tw-web', g.web.profile.l, g.web.profile.w, g.web.profile.t, '웹 프로필'),
