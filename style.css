@@ -2276,7 +2276,7 @@ button.char-av.av-hide { opacity: .35; }
 .tw-guide > * { position: absolute; }
 .tw-crop { top: 0; bottom: 0; background: repeating-linear-gradient(135deg, rgba(49, 130, 246, .18) 0 6px, rgba(49, 130, 246, .08) 6px 12px); box-shadow: inset 0 0 0 1px rgba(49, 130, 246, .5); }
 .tw-crop span { position: absolute; left: 4px; top: 6px; color: #1b64da; writing-mode: vertical-rl; }
-.tw-status { border-radius: 4px; background: rgba(49, 130, 246, .14); box-shadow: inset 0 0 0 1px rgba(49, 130, 246, .45); }
+.tw-status { border-radius: 0 0 4px 4px; background: rgba(49, 130, 246, .14); box-shadow: inset 0 0 0 1px rgba(49, 130, 246, .45); }
 .tw-status span { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; color: #1b64da; font-weight: 600; opacity: .8; }
 .tw-circle { border-radius: 50%; }
 .tw-circle.tw-app { background: rgba(49, 130, 246, .16); box-shadow: inset 0 0 0 1.5px rgba(49, 130, 246, .75); }
