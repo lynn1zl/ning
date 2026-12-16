@@ -124,7 +124,7 @@ const ALIGN4 = [...ALIGN3, ['justify', '양쪽']];
 const WEIGHTS = [[300, '얇게'], [400, '보통'], [500, '중간'], [700, '굵게'], [900, '아주 굵게']];
 const RATIOS = [
   ['1:1', '1:1'], ['4:5', '4:5'], ['3:4', '3:4'], ['2:3', '2:3'],
-  ['9:16', '9:16'], ['16:9', '16:9'], ['4:3', '4:3'], ['auto', '자유'],
+  ['9:16', '9:16'], ['16:9', '16:9'], ['4:3', '4:3'], ['3:1', '트위터 헤더'], ['auto', '자유'],
 ];
 const SWATCHES = [
   '#ffffff', '#f7f3ea', '#f2f4f6', '#e5e8eb', '#b0b8c1', '#6b7684', '#333d4b', '#000000',
@@ -177,7 +177,9 @@ const DEFAULTS = {
     bg: '#ffffff', color: '#222222', border: '#2b2a27', bw: 0, radius: 14, px: 12, py: 8, maxw: 78, shadow: true, gap: 12,
     avatar: true, avatarSize: 34, avatarShape: 'circle', avEmpty: 'letter', showName: true, groupSame: true, nameAlign: 'bubble', nameVAlign: 'text', namePos: 'top', nameW: 0, nameSize: 10.5, nameColor: '#6b665e', metaColor: '#e8a400',
   },
-  canvas: { ratio: 'auto', width: 600, pad: 40, bgType: 'solid', bg: '#f7f3ea', bg2: '#e6dcc8', gradType: 'linear', gradAngle: 160, pattern: 'dots', patColor: '#8a7f6a', patOpacity: 0.22, patSize: 18, bgImage: '', overlay: 0, overlayColor: '#000000', valign: 'flex-start', fit: false, paginate: true, pageNum: false, scale: 2 },
+  canvas: { ratio: 'auto', width: 600, pad: 40, bgType: 'solid', bg: '#f7f3ea', bg2: '#e6dcc8', gradType: 'linear', gradAngle: 160, pattern: 'dots', patColor: '#8a7f6a', patOpacity: 0.22, patSize: 18, bgImage: '', overlay: 0, overlayColor: '#000000', valign: 'flex-start', fit: false, paginate: true, pageNum: false, scale: 2,
+    padSides: { on: false, t: 40, r: 40, b: 40, l: 40 }, // 네 방향 여백 따로 (켜면 '바깥 여백' 대신)
+    twGuide: true }, // 트위터 헤더(3:1)에서 가려지는 곳을 미리보기에 빨갛게 (저장 이미지에는 안 나옴)
   chars: [
     { id: 'c1', name: '어린 왕자', avatar: '', side: 'left', shape: '', custom: true, bg: '#fff6d8', color: '#3a3226', border: '#fff6d8' },
     { id: 'c2', name: '여우', avatar: '', side: 'right', shape: '', custom: true, bg: '#f3a35c', color: '#ffffff', border: '#f3a35c' },
@@ -1467,7 +1469,8 @@ function genCSS() {
   --card-bg: ${c.bg};
   --overlay: ${c.bgType === 'image' && c.bgImage ? c.overlay : 0};
   --overlay-color: ${c.overlayColor};
-  --pad: ${c.pad}px;
+  --pad: ${c.pad}px;${c.padSides && c.padSides.on ? `
+  --pad-t: ${c.padSides.t}px; --pad-r: ${c.padSides.r}px; --pad-b: ${c.padSides.b}px; --pad-l: ${c.padSides.l}px;` : ''}
   --valign: ${c.valign};
   --accent: ${hd.accent};
   --hl: ${t.hl};
@@ -2377,6 +2380,29 @@ function openTypoPop(el) {
   openPop(h('div', { class: 'typo-pop' }, h('div', { class: 'pop-title' }, '오타인가요?'), ...body), el);
 }
 
+/* 트위터 헤더: 1500×500 (가로 750 × 저장 2x)
+   - 위 · 아래 55px씩은 앱 · 웹 상태 표시줄 등에 가려지고, 왼쪽 아래(가로 약 38~442 · 세로 268~500px)는 프로필 사진에 가려짐
+   - 처음 고를 때만 알맞은 여백 · 정렬로 맞춰 주고, 그다음은 사용자가 자유롭게 바꿈 */
+const TW_GUIDE = { top: 55 / 500, bottom: 55 / 500, profile: { l: 38 / 1500, r: 442 / 1500, t: 268 / 500 } };
+function applyTwitterHeader() {
+  commit();
+  const c = state.canvas;
+  c.width = 750; c.scale = 2;
+  c.valign = 'center'; c.fit = true; c.twGuide = true;
+  // 프로필 사진 자리(왼쪽 약 30%)를 피해 오른쪽에 글 · 위아래는 가림 줄(55px = 27.5)보다 넉넉히
+  c.padSides = { on: true, t: 40, b: 40, l: 240, r: 40 };
+  changed(); commit(); buildFields();
+  toast('트위터 헤더(1500×500)로 맞췄어요 · 빨간 부분은 가려질 수 있어요', { label: '되돌리기', fn: undo }, 4200);
+}
+function twitterGuide() {
+  const g = TW_GUIDE;
+  const pct = (v) => `${(v * 100).toFixed(2)}%`;
+  return h('div', { class: 'tw-guide', 'aria-hidden': 'true' },
+    h('div', { class: 'tw-band', style: `top:0;height:${pct(g.top)}` }, h('span', {}, '앱 · 웹에서 가려질 수 있어요')),
+    h('div', { class: 'tw-band', style: `bottom:0;height:${pct(g.bottom)}` }),
+    h('div', { class: 'tw-profile', style: `left:${pct(g.profile.l)};width:${pct(g.profile.r - g.profile.l)};top:${pct(g.profile.t)};bottom:0` }, h('span', {}, '프로필 사진')));
+}
+
 function ratioHeight(W) {
   const r = state.canvas.ratio;
   if (r === 'auto') return 0;
@@ -2389,6 +2415,7 @@ function newPage(idx, W, H) {
   card.style.width = W + 'px';
   if (H) card.style.height = H + 'px';
   card.append(h('div', { class: 'card-overlay' }));
+  if (state.canvas.ratio === '3:1' && state.canvas.twGuide !== false) card.append(twitterGuide());
   // HTML 배경이 있을 때만 그림 자리를 만듦 (빈 <img>는 이미지 저장을 실패시킴)
   const useHtml = !!bgCode().trim();
   const bgImg = useHtml ? h('img', { class: 'card-htmlbg', alt: '', hidden: true, 'aria-hidden': 'true' }) : null;
@@ -3674,7 +3701,13 @@ const SCHEMA = {
       { t: 'switch', p: 'canvas.paginate', l: '넘치면 다음 장으로', sub: '긴 글을 여러 장으로 나눠요', when: () => fixedRatio() && !state.canvas.fit },
       { t: 'switch', p: 'canvas.pageNum', l: '페이지 번호' },
       { t: 'seg', p: 'canvas.valign', l: '세로 정렬', o: [['flex-start', '위'], ['center', '가운데'], ['flex-end', '아래']], when: fixedRatio },
-      { t: 'slider', p: 'canvas.pad', l: '바깥 여백', min: 0, max: 300, step: 2, u: 'px' },
+      { t: 'slider', p: 'canvas.pad', l: '바깥 여백', min: 0, max: 300, step: 2, u: 'px', show: () => !(state.canvas.padSides || {}).on },
+      { t: 'switch', p: 'canvas.padSides.on', l: '네 방향 여백 따로', sub: '위 · 아래 · 왼쪽 · 오른쪽 여백을 각각 정해요' },
+      { t: 'slider', p: 'canvas.padSides.t', l: '위 여백', min: 0, max: 400, step: 2, u: 'px', show: () => (state.canvas.padSides || {}).on },
+      { t: 'slider', p: 'canvas.padSides.b', l: '아래 여백', min: 0, max: 400, step: 2, u: 'px', show: () => (state.canvas.padSides || {}).on },
+      { t: 'slider', p: 'canvas.padSides.l', l: '왼쪽 여백', min: 0, max: 400, step: 2, u: 'px', show: () => (state.canvas.padSides || {}).on },
+      { t: 'slider', p: 'canvas.padSides.r', l: '오른쪽 여백', min: 0, max: 400, step: 2, u: 'px', show: () => (state.canvas.padSides || {}).on },
+      { t: 'switch', p: 'canvas.twGuide', l: '트위터에서 가려지는 곳 표시', sub: '빨간 부분은 앱 · 웹에서 가려질 수 있어요 · 저장 이미지에는 안 나와요', show: () => state.canvas.ratio === '3:1' },
     ] },
   ],
   canvasbg: [
@@ -4053,7 +4086,12 @@ function fieldEl(d) {
         }
         box.append(i);
         const t = h('button', { type: 'button', class: 'tile' + (k === val ? ' on' : '') }, box, h('span', {}, l));
-        t.addEventListener('click', () => { $$('.tile', tiles).forEach((x) => x.classList.toggle('on', x === t)); setPath(d.p, k); });
+        t.addEventListener('click', () => {
+          $$('.tile', tiles).forEach((x) => x.classList.toggle('on', x === t));
+          const was = getPath(d.p);
+          setPath(d.p, k);
+          if (k === '3:1' && was !== '3:1') applyTwitterHeader();
+        });
         tiles.append(t);
       });
       el = h('div', { class: 'row stack' }, tiles);

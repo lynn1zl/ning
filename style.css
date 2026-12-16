@@ -2267,3 +2267,13 @@ button.char-av.av-hide { opacity: .35; }
   #result .modal-actions #btn-photos:not([hidden]) { order: -1; flex: 1 1 100%; height: 50px; font-size: 16px; }
   #result .result-list.single { grid-template-columns: minmax(0, 260px); }
 }
+
+/* 네 방향 여백 따로 (판형 › 크기 · 배치) */
+.card { padding: var(--pad-t, var(--pad)) var(--pad-r, var(--pad)) var(--pad-b, var(--pad)) var(--pad-l, var(--pad)); }
+/* 트위터 헤더: 가려지는 곳 (미리보기 전용 · 저장 이미지에는 안 나옴) */
+.card > .tw-guide { position: absolute !important; inset: 0 !important; width: auto !important; height: auto !important; margin: 0 !important; padding: 0 !important; z-index: 40; pointer-events: none; }
+.tw-band, .tw-profile { position: absolute; left: 0; right: 0; background: rgba(240, 68, 82, .16); box-shadow: inset 0 0 0 1px rgba(240, 68, 82, .55); }
+.tw-profile { right: auto; border-radius: 6px 6px 0 0; background: rgba(240, 68, 82, .2); box-shadow: inset 0 0 0 1.5px rgba(240, 68, 82, .8); }
+.tw-band span, .tw-profile span { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); font: 700 10px/1.2 var(--ui-font, sans-serif); color: #e03131; letter-spacing: -.01em; white-space: nowrap; }
+.tw-profile span { top: 10px; transform: none; }
+body.exporting .tw-guide { display: none !important; }
