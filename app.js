@@ -8572,7 +8572,8 @@ window.showXmasTip = showXmasTip;
       const body = w ? w.inner : t;
       // 외국어 대사 바로 아래(빈 줄 없이)의 한국어 줄은 글 모양이 나레이션 같아도 번역
       if (prevForeign && HAS_HANGUL.test(plainOf(body)) && !splitSpeaker(t) && (gap === 0 || (!it && gap <= 1))) {
-        out.push(/[()（）]/.test(body) ? `[대사] ${body}` : `(${body})`);
+        // 이미 (번역)으로 감싼 줄은 그대로 · 속에만 괄호가 있으면 이중 괄호가 되지 않게 대사로
+        out.push(/^[(（][^]*[)）]$/.test(body) ? body : /[()（）]/.test(body) ? `[대사] ${body}` : `(${body})`);
         prevForeign = false; gap = 0;
         return;
       }
