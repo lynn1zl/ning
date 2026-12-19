@@ -162,7 +162,7 @@ const DEFAULTS = {
   credit: '앙투안 드 생텍쥐페리',
   creator: '',
   parse: { auto: true, formats: ['dq', 'sq', 'corner', 'wcorner'], custom: [], mode: 'marked', inline: false, strip: true, nameless: 'none', blank: 'para1', blankV3: true, mergeTl: true, tlShow: 'both', autoChars: true },
-  typo: { cols: { on: false, n: 2, gap: 28, rule: 'none', ruleW: 1, ruleColor: '#cccccc', fill: 'auto' }, tbl: { style: 'solid', w: 1, color: '#bbbbbb', head: true }, fn: { pos: 'page', scale: 80, style: 'solid', w: 1, color: '#bbbbbb' }, font: 'Noto Serif KR', fontCustom: '', size: 15, lh: 1.75, ls: -0.01, weight: 400, color: '#2a2826', align: 'left', gap: 10, indentOn: false, indent: 1, indentWhere: 'all', hl: '#ffe58a', hlStyle: 'under',
+  typo: { cols: { on: false, n: 2, gap: 28, rule: 'none', ruleW: 1, ruleColor: '#cccccc', fill: 'auto' }, tbl: { style: 'solid', w: 1, color: '#bbbbbb', head: true }, fn: { pos: 'page', mark: 'num', scale: 80, style: 'solid', w: 1, color: '#bbbbbb' }, font: 'Noto Serif KR', fontCustom: '', size: 15, lh: 1.75, ls: -0.01, weight: 400, color: '#2a2826', align: 'left', gap: 10, indentOn: false, indent: 1, indentWhere: 'all', hl: '#ffe58a', hlStyle: 'under',
     wordBreak: 'auto', noOrphan: true, ws: 0, palt: false, kern: true, alignLast: 'auto', measure: 0, dropcap: false, dropLines: 2, annoColor: '#e8506a',
     // 옆 메모: 문장 · 말풍선 · 이미지 · 상자 바로 옆(또는 아래)에 다는 작은 멘트
     note: { w: 28, scale: 82, color: '#222222', mark: 'none', ul: true },
@@ -621,6 +621,26 @@ function fnPrepare() {
   lines.forEach((l) => { if (FN_DEF_RE.test(l)) return; for (const m of l.matchAll(FN_REF_RE)) if (defs.has(m[1]) && !num.has(m[1])) num.set(m[1], num.size + 1); });
   FN = { num, defs };
 }
+// 각주 표시 모양: 1 2 3 · i ii iii · a b c · ① ② ③ · * † ‡ · ◆ ● ▲ (다 쓰면 두 번씩)
+const FN_SYM = ['*', '†', '‡', '§', '‖', '¶'];
+const FN_SHAPE = ['◆', '●', '▲', '■', '★', '♥'];
+function fnRoman(n) {
+  let out = '';
+  [[1000, 'm'], [900, 'cm'], [500, 'd'], [400, 'cd'], [100, 'c'], [90, 'xc'], [50, 'l'], [40, 'xl'], [10, 'x'], [9, 'ix'], [5, 'v'], [4, 'iv'], [1, 'i']].forEach(([v, r]) => { while (n >= v) { out += r; n -= v; } });
+  return out;
+}
+function fnLabel(n) {
+  const cycle = (list) => list[(n - 1) % list.length].repeat(Math.floor((n - 1) / list.length) + 1);
+  switch ((state.typo.fn || {}).mark) {
+    case 'roman': return fnRoman(n);
+    case 'alpha': { let s = '', k = n; while (k > 0) { k--; s = String.fromCharCode(97 + (k % 26)) + s; k = Math.floor(k / 26); } return s; }
+    case 'circle': return n <= 20 ? String.fromCharCode(0x2460 + n - 1) : String(n);
+    case 'star': return '*'.repeat(Math.min(n, 12));
+    case 'sym': return cycle(FN_SYM);
+    case 'shape': return cycle(FN_SHAPE);
+    default: return String(n);
+  }
+}
 // 표: | 칸 | 칸 | 줄이 이어지면 표 하나 (둘째 줄이 |---|---| 면 첫 줄은 머리줄)
 const TBL_ROW = /^\|.*\|$/;
 const TBL_SEP = /^\|(\s*:?-{2,}:?\s*\|)+$/;
@@ -659,7 +679,7 @@ function fmt(s) {
   return esc(s)
     .replace(ANNO_RE, annoHtml)
     .replace(TC_RE, '<span class="tc" style="color:$1">$2</span>')
-    .replace(FN_REF_RE, (m, k) => (FN.num.has(k) ? `<sup class="fn-ref">${FN.num.get(k)}</sup>` : m))
+    .replace(FN_REF_RE, (m, k) => (FN.num.has(k) ? `<sup class="fn-ref" data-fn="${FN.num.get(k)}">${fnLabel(FN.num.get(k)).replace(/\*/g, '&#42;')}</sup>` : m))
     .replace(MZ_RE, (m, k, t) => `<span class="mz mz-${k === '흐림' ? 'blur' : 'bar'}">${k === '흐림' ? mzScramble(t) : t}</span>`)
     .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
     .replace(/__(.+?)__/g, '<u>$1</u>')
@@ -2286,7 +2306,8 @@ function typoMatches(text) {
 function markTypos(card) {
   if (state.typoCheck === false && !spell.ready) return;
   card.querySelectorAll('.card-title, .narr, .bubble, .tbl-wrap td, .tbl-wrap th, .fn-list li').forEach((root) => {
-    const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    // 각주 표시(* † ◆ …)는 맞춤법 · 기호 짝 검사에서 뺌
+    const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement && n.parentElement.closest('.fn-ref, .fn-n') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
     const nodes = []; let full = '';
     while (tw.nextNode()) { nodes.push([tw.currentNode, full.length]); full += tw.currentNode.data; }
     const ms = typoMatches(full);
@@ -2534,14 +2555,14 @@ function splitParagraph(page, el, b, alone) {
 function fnList(keys) {
   const box = h('div', { class: 'fn-area' });
   const ol = h('ol', { class: 'fn-list' });
-  keys.forEach((k) => ol.append(h('li', {}, h('span', { class: 'fn-n' }, String(FN.num.get(k))), h('span', { class: 'fn-t', html: fmt(FN.defs.get(k) || '') }))));
+  keys.forEach((k) => ol.append(h('li', {}, h('span', { class: 'fn-n' }, fnLabel(FN.num.get(k))), h('span', { class: 'fn-t', html: fmt(FN.defs.get(k) || '') }))));
   box.append(ol);
   return box;
 }
 /* 이 장에 나온 각주 번호만 모아 장 아래에 */
 function refreshFn(page) {
   const keys = [];
-  page.flow.querySelectorAll('.fn-ref').forEach((x) => { const n = +x.textContent; const k = [...FN.num].find(([, v]) => v === n); if (k && !keys.includes(k[0])) keys.push(k[0]); });
+  page.flow.querySelectorAll('.fn-ref').forEach((x) => { const n = +x.dataset.fn; const k = [...FN.num].find(([, v]) => v === n); if (k && !keys.includes(k[0])) keys.push(k[0]); });
   if (page.fnEl) { page.fnEl.remove(); page.fnEl = null; }
   if (!keys.length) return;
   page.fnEl = fnList(keys);
@@ -3636,6 +3657,7 @@ const SCHEMA = {
     ] },
     { sec: '각주', off: '글에 각주가 없어요', show: () => hasFootnote(), rows: [
       { t: 'seg', p: 'typo.fn.pos', l: '각주 위치', o: [['page', '장마다 아래 (각주)'], ['end', '글 끝 (미주)']], block: true },
+      { t: 'select', p: 'typo.fn.mark', l: '각주 표시', o: [['num', '숫자 · 1 2 3'], ['roman', '로마 숫자 · i ii iii'], ['alpha', '알파벳 · a b c'], ['circle', '동그라미 숫자 · ① ② ③'], ['sym', '기호 · * † ‡ §'], ['star', '별표 · * ** ***'], ['shape', '도형 · ◆ ● ▲ ■ ★ ♥']] },
       { t: 'slider', p: 'typo.fn.scale', l: '각주 글자 크기', min: 60, max: 100, step: 1, u: '%' },
       { t: 'seg', p: 'typo.fn.style', l: '구분선 모양', o: [['solid', '실선'], ['dashed', '점선'], ['dotted', '동그란점선'], ['double', '이중선'], ['none', '없음']], block: true },
       { t: 'slider', p: 'typo.fn.w', l: '구분선 굵기', min: 0.5, max: 4, step: 0.5, u: 'px', show: () => state.typo.fn.style !== 'none' },
