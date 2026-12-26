@@ -16,6 +16,7 @@ const ICONS = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   minus: '<path d="M5 12h14"/>',
   x: '<path d="M6 6l12 12M18 6 6 18"/>',
+  frame: '<path d="M8 4H5a1 1 0 0 0-1 1v3M16 4h3a1 1 0 0 1 1 1v3M8 20H5a1 1 0 0 1-1-1v-3M16 20h3a1 1 0 0 0 1-1v-3"/>',
   sticker: '<path d="M15.5 20H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v8.5z"/><path d="M20 15.5h-3a1.5 1.5 0 0 0-1.5 1.5v3"/>',
   trash: '<path d="M5 7h14M10 4h4M7 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h5a1.5 1.5 0 0 0 1.5-1.5L17 7"/>',
   grip: '<circle cx="9" cy="6" r="1.3" fill="currentColor"/><circle cx="15" cy="6" r="1.3" fill="currentColor"/><circle cx="9" cy="12" r="1.3" fill="currentColor"/><circle cx="15" cy="12" r="1.3" fill="currentColor"/><circle cx="9" cy="18" r="1.3" fill="currentColor"/><circle cx="15" cy="18" r="1.3" fill="currentColor"/>',
@@ -87,7 +88,7 @@ function defaults() {
       { id: 'dream', type: 'dream', title: '드림 성향', on: true, wide: false, showAll: true, opts: { ONLY: false, OPEN: false, CBC: false }, note: '' },
       { id: 'ng', type: 'text', title: 'NG', on: true, wide: false, body: '' },
     ],
-    gallery: { on: true, title: '', pos: 'auto', share: 46, arrange: 'feature', shape: 'auto', caption: 'over', capColor: '#000000', capAlpha: 58, items: [blankItem(), blankItem()] },
+    gallery: { on: true, title: '', pos: 'auto', share: 46, arrange: 'feature', shape: 'auto', tracks: {}, caption: 'over', capColor: '#000000', capAlpha: 58, items: [blankItem(), blankItem()] },
     text: { head: 'Pretendard', body: 'Pretendard', scale: 100, lh: 1.6, ls: 0, align: 'left', keepAll: true, titleStyle: 'plain', autofit: true, radius: 16 },
     skin: { type: 'white', accent: '#3182f6', wall: 'mist', winTone: 'light', gt: 'light', glass: 'aurora', glassColor: '#dbe7fb', pattern: 'dots', patBg: '#e8f3ff', patFg: '#c4dcfc', patSize: 36, image: null, imgFit: 'cover', dimTone: 'dark', dim: 20, panelTone: 'light', panelAlpha: 92 },
     layout: { ratio: '32', w: 3, h: 2 },
@@ -363,44 +364,90 @@ function renderShapes() {
 }
 const arCost = (ar) => Math.abs(Math.log(ar / CELL_AR));
 function applyGrid(grid) {
-  const kids = [...grid.children], n = kids.length; if (!n) return;
+  const kids = [...grid.children].filter((c) => c.classList.contains('gi')), n = kids.length; if (!n) return;
   const W = grid.clientWidth, H = Math.max(1, grid.clientHeight);
   kids.forEach((c) => { c.style.gridArea = ''; c.style.gridColumn = ''; c.style.gridRow = ''; });
+  let cols, rows, areas = null, kind, resC = true;
   if (state.gallery.arrange !== 'even' && n % 2 === 1 && n > 1) {
-    // 대표 강조: 3개 → 3×2 또는 2×3, 5개 → 4×2 또는 2×4 중 칸 비율이 더 나은 쪽
-    const across = { 3: [3, 2], 5: [4, 2] }[n];
-    const opts = [{ cols: across[0], rows: across[1], tall: false }, { cols: across[1], rows: across[0], tall: true }];
+    // 대표 강조: 큰 칸(a)이 한 트랙을 통째로 · 기본은 큰 트랙 2 : 나머지 1
     const shp = state.gallery.shape;
     let side = ['top', 'left', 'right', 'bottom'].includes(shp) ? shp : null;
-    if (!side) side = [...opts].sort((a, b) => arCost((W / a.cols) / (H / a.rows)) - arCost((W / b.cols) / (H / b.rows)))[0].tall ? 'top' : 'left';
-    const best = opts.find((o) => o.tall === (side === 'top' || side === 'bottom'));
-    const areas = FEATURE_AREAS[n][side];
-    grid.style.gridTemplateAreas = areas.map((x) => `"${x}"`).join(' ');
-    grid.style.gridTemplateColumns = `repeat(${best.cols}, minmax(0, 1fr))`;
-    grid.style.gridTemplateRows = `repeat(${best.rows}, minmax(0, 1fr))`;
-    kids.forEach((c, i) => { c.style.gridArea = 'abcde'[i]; });
-    return;
+    if (!side) {
+      const across = { 3: [3, 2], 5: [4, 2] }[n];
+      const wide = arCost((W / across[0]) / (H / across[1])), tall = arCost((W / across[1]) / (H / across[0]));
+      side = tall < wide ? 'top' : 'left';
+    }
+    if (side === 'left' || side === 'right') {
+      cols = n === 3 ? [2, 1] : [2, 1, 1]; rows = [1, 1];
+      areas = n === 3 ? ['a b', 'a c'] : ['a b c', 'a d e'];
+      if (side === 'right') { cols.reverse(); areas = areas.map((x) => x.split(' ').reverse().join(' ')); }
+    } else {
+      cols = [1, 1]; rows = n === 3 ? [2, 1] : [2, 1, 1];
+      areas = n === 3 ? ['a a', 'b c'] : ['a a', 'b c', 'd e'];
+      if (side === 'bottom') { rows.reverse(); areas = n === 3 ? ['b c', 'a a'] : ['b c', 'd e', 'a a']; }
+    }
+    kind = `f-${side}`;
+  } else {
+    // 균등: 열 수를 1 ~ n 중에서 고름 (마지막 줄이 덜 차면 반 칸 단위로 가운데 정렬 · 이때는 열 폭 조절 없음)
+    let c = n, cost = Infinity;
+    const fixed = +state.gallery.shape;
+    if (fixed >= 1 && fixed <= n) { c = fixed; cost = -1; }
+    for (let r = 1; r <= n && cost >= 0; r++) {
+      const cc = Math.ceil(n / r);
+      if (Math.ceil(n / cc) !== r) continue;
+      const k = arCost((W / cc) / (H / r)) + (n % cc ? .08 : 0);
+      if (k < cost) { cost = k; c = cc; }
+    }
+    const r = Math.ceil(n / c), full = n % c === 0;
+    rows = Array(r).fill(1);
+    cols = full ? Array(c).fill(1) : Array(c * 2).fill(1);
+    resC = full;
+    kind = `e-${c}`;
+    kids.forEach((el, i) => {
+      const rr = Math.floor(i / c), inRow = rr === r - 1 ? n - rr * c : c, k = i - rr * c;
+      el.style.gridColumn = full ? `${k + 1}` : `${c - inRow + 1 + k * 2} / span 2`;
+      el.style.gridRow = `${rr + 1}`;
+    });
   }
-  // 균등: 열 수를 1 ~ n 중에서 고르고, 반 칸 단위(2배 열)로 마지막 줄을 가운데 정렬
-  // 줄 수를 먼저 정하고 한 줄에 고르게 나눔 (5개면 3 + 2, 4 + 1처럼 한 칸만 남지 않게)
-  let cols = n, cost = Infinity;
-  const fixed = +state.gallery.shape;
-  if (fixed >= 1 && fixed <= n) { cols = fixed; cost = -1; }
-  for (let r = 1; r <= n && cost >= 0; r++) {
-    const c = Math.ceil(n / r);
-    if (Math.ceil(n / c) !== r) continue;
-    const k = arCost((W / c) / (H / r)) + (n % c ? .08 : 0); // 줄이 꽉 차면 조금 더 선호
-    if (k < cost) { cost = k; cols = c; }
-  }
-  const rows = Math.ceil(n / cols);
-  grid.style.gridTemplateAreas = 'none';
-  grid.style.gridTemplateColumns = `repeat(${cols * 2}, minmax(0, 1fr))`;
-  grid.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
-  kids.forEach((c, i) => {
-    const r = Math.floor(i / cols), inRow = r === rows - 1 ? n - r * cols : cols, k = i - r * cols;
-    c.style.gridColumn = `${cols - inRow + 1 + k * 2} / span 2`;
-    c.style.gridRow = `${r + 1}`;
-  });
+  const key = `${n}:${kind}`, saved = (state.gallery.tracks || {})[key] || {};
+  if (resC && Array.isArray(saved.c) && saved.c.length === cols.length) cols = saved.c;
+  if (Array.isArray(saved.r) && saved.r.length === rows.length) rows = saved.r;
+  grid.style.gridTemplateAreas = areas ? areas.map((x) => `"${x}"`).join(' ') : 'none';
+  grid.style.gridTemplateColumns = cols.map((f) => `minmax(0, ${f}fr)`).join(' ');
+  grid.style.gridTemplateRows = rows.map((f) => `minmax(0, ${f}fr)`).join(' ');
+  if (areas) kids.forEach((el, i) => { el.style.gridArea = 'abcde'[i]; });
+  grid.dataset.key = key;
+  grid.dataset.resc = resC ? '1' : '';
+  placeGutters(grid);
+}
+/* 칸 사이 경계선 손잡이: 끌어서 열 폭 · 줄 높이 바꾸기 (저장 이미지에는 안 나옴) */
+const trackPx = (v) => v.split(/\s+/).map(parseFloat).filter((x) => Number.isFinite(x));
+function placeGutters(grid) {
+  grid.querySelectorAll('.g-gut').forEach((x) => x.remove());
+  if (grid.querySelectorAll(':scope > .gi').length < 2) return;
+  const cs = getComputedStyle(grid);
+  const gapC = parseFloat(cs.columnGap) || 0, gapR = parseFloat(cs.rowGap) || 0;
+  const cells = [...grid.querySelectorAll(':scope > .gi')].map((c) => ({ l: c.offsetLeft, t: c.offsetTop, r: c.offsetLeft + c.offsetWidth, b: c.offsetTop + c.offsetHeight }));
+  const add = (axis, list, gap) => {
+    let at = 0;
+    list.slice(0, -1).forEach((px, i) => {
+      at += px;
+      const pos = at + gap * i + gap / 2;
+      // 이 경계선에 실제로 맞닿은 칸들의 구간에만 (큰 칸을 가로지르지 않게)
+      const near = cells.filter((c) => (axis === 'c' ? Math.abs(c.l - (pos + gap / 2)) < 3 || Math.abs(c.r - (pos - gap / 2)) < 3 : Math.abs(c.t - (pos + gap / 2)) < 3 || Math.abs(c.b - (pos - gap / 2)) < 3));
+      if (!near.length) return;
+      const from = Math.min(...near.map((c) => (axis === 'c' ? c.t : c.l))), to = Math.max(...near.map((c) => (axis === 'c' ? c.b : c.r)));
+      const g = document.createElement('span');
+      g.className = `g-gut g-gut-${axis} stk-ui`;
+      g.dataset.axis = axis; g.dataset.i = i;
+      g.title = axis === 'c' ? '끌어서 칸 너비 바꾸기' : '끌어서 칸 높이 바꾸기';
+      if (axis === 'c') Object.assign(g.style, { left: `${pos}px`, top: `${from}px`, height: `${to - from}px` });
+      else Object.assign(g.style, { top: `${pos}px`, left: `${from}px`, width: `${to - from}px` });
+      grid.append(g);
+    });
+  };
+  if (grid.dataset.resc) add('c', trackPx(cs.gridTemplateColumns), gapC);
+  add('r', trackPx(cs.gridTemplateRows), gapR);
 }
 
 const P_RATIO = { 11: [1, 1], 34: [3, 4], 45: [4, 5], 23: [2, 3], 43: [4, 3] };
@@ -502,7 +549,7 @@ function render() {
   }
   card.innerHTML = html;
   if (typeof renderStickers === 'function') renderStickers();
-  renderShapes(); gswapPaint();
+  renderShapes(); gswapPaint(); paintSwitches();
   layoutPass();
   fit();
 }
@@ -578,6 +625,9 @@ new ResizeObserver(() => fit()).observe(stage);
    ========================================================= */
 const UI = {
   head: (t) => `<div class="pane-head"><h2>${t}</h2></div>`, // 탭 제목만 (설명 문구 없이)
+  secSw: (k, label) => `<input type="checkbox" class="switch sec-sw" data-k="${k}" aria-label="${label}" title="${label}">`,
+  textSw: (label, k, sk, ph = '') => `<div class="row stack sw-field" data-sw="${sk}"><div class="row-top"><span class="row-label">${label}</span><input type="checkbox" class="switch sm" data-k="${sk}" aria-label="${label} 보이기" title="카드에 보이기"></div><input class="input" type="text" data-k="${k}" placeholder="${esc(ph)}" autocapitalize="off" spellcheck="false"></div>`,
+  areaSw: (label, k, sk, rows = 2, ph = '') => `<div class="row stack sw-field" data-sw="${sk}"><div class="row-top"><span class="row-label">${label}</span><input type="checkbox" class="switch sm" data-k="${sk}" aria-label="${label} 보이기" title="카드에 보이기"></div><textarea class="input" rows="${rows}" data-k="${k}" placeholder="${esc(ph)}"></textarea></div>`,
   sec: (title, body, foot = '', right = '') => `<div class="section-title"><span>${title}</span>${right}</div><div class="section">${body}</div>`, // 섹션 아래 설명은 넣지 않음
   text: (label, k, ph = '') => `<div class="row stack"><span class="row-label">${label}</span><input class="input" type="text" data-k="${k}" placeholder="${esc(ph)}"></div>`,
   area: (label, k, rows = 4, ph = '') => `<div class="row stack">${label ? `<span class="row-label">${label}</span>` : ''}<textarea class="input" rows="${rows}" data-k="${k}" placeholder="${esc(ph)}"></textarea></div>`,
@@ -589,35 +639,31 @@ const UI = {
 };
 
 const PANES = [
-  { id: 'layout', icon: 'layers', label: '구성', html: () => `${UI.head('구성', '판형과 메뉴의 순서 · 이름 · 너비를 정해요.')}
-    <div class="section-title"><span>판형</span></div><div class="section"><div class="tiles ratio" id="ratio-tiles"></div><div class="row" id="custom-row" hidden><span class="row-label">직접 입력</span><div class="custom-ratio"><input class="input" type="number" min="1" max="40" id="rw" aria-label="가로"><span>:</span><input class="input" type="number" min="1" max="40" id="rh" aria-label="세로"></div></div></div>
-    <div class="section-title"><span>메뉴</span></div><div class="section" id="menu-list"></div>
-    <div class="picks" style="padding:10px 2px 0"><button type="button" class="chip" data-act="sec-add" data-type="text"><span data-icon="plus"></span>글 메뉴 추가</button><button type="button" class="chip" data-act="sec-add" data-type="tags"><span data-icon="plus"></span>태그 메뉴 추가</button></div>
-    
-    ${UI.sec('갤러리', UI.sw('갤러리 보이기', 'gallery.on') + UI.text('제목', 'gallery.title', '비우면 제목 없이') + UI.seg('위치', 'gallery.pos', [['auto', '자동'], ['left', '왼쪽'], ['right', '오른쪽'], ['bottom', '아래']]) + UI.slider('크기', 'gallery.share', 28, 64, 1, '%'), '자동은 가로형이면 오른쪽, 세로형 · 정사각형이면 아래예요.')}` },
   { id: 'about', icon: 'note', label: '소개', html: () => `${UI.head('소개')}
-    ${UI.sec('프로필 사진', `<div class="row img-row" data-drop-row="photo"><button type="button" class="thumb" data-pick="photo" aria-label="프로필 사진 넣기">${icon('person')}</button><div class="img-txt"><b id="photo-state">사진 넣기</b><small>눌러서 파일이나 링크로 넣어요</small></div></div>${UI.seg('모양', 'profile.pshape', [['circle', '원'], ['rounded', '둥근 사각'], ['square', '사각']])}${UI.seg('비율', 'profile.pratio', [['11', '1:1'], ['34', '3:4'], ['45', '4:5'], ['23', '2:3'], ['43', '4:3']])}${UI.slider('크기', 'profile.psize', 60, 220, 1, '%')}<div id="photo-adj" hidden>${UI.slider('확대', 'profile.pz', 1, 4, .01, '×')}${UI.slider('가로 위치', 'profile.px', 0, 100, 1, '%')}${UI.slider('세로 위치', 'profile.py', 0, 100, 1, '%')}</div>`, '사진을 끌어다 놓거나 <b>Ctrl/⌘ + V</b>로 붙여넣어도 돼요. 미리보기에서 사진을 끌거나 휠을 굴려도 맞출 수 있어요. ‘원’은 1:1일 때만 동그랗고, 다른 비율에서는 둥근 사각이 돼요.')}
-    ${UI.sec('정보', UI.text('닉네임', 'profile.name', '닉네임') + `<div class="row stack"><span class="row-label">아이디</span><input class="input" type="text" data-k="profile.handle" placeholder="아이디" autocapitalize="off" spellcheck="false"></div>` + UI.area('계정 요약', 'profile.summary', 2, '계정을 한두 줄로 소개해 주세요'))}
-    ${UI.sec('보이기', UI.sw('프로필 사진', 'profile.showPhoto', '끄면 카드에서 사진 칸이 빠져요') + UI.sw('아이디', 'profile.showHandle') + UI.sw('계정 요약', 'profile.showSummary'))}
-    <div id="about-list"></div>` },
-  { id: 'chars', icon: 'image', label: '갤러리', html: () => `${UI.head('갤러리', '1개부터 6개까지, 개수에 맞춰 그리드가 알아서 배치돼요.')}
+    ${UI.sec('프로필 사진', `<div class="row img-row" data-drop-row="photo"><button type="button" class="thumb" data-pick="photo" aria-label="프로필 사진 넣기">${icon('person')}</button><div class="img-txt"><b id="photo-state">사진 넣기</b><small>눌러서 파일이나 링크로 넣어요</small></div></div><div id="photo-opts">${UI.seg('모양', 'profile.pshape', [['circle', '원'], ['rounded', '둥근 사각'], ['square', '사각']])}${UI.seg('비율', 'profile.pratio', [['11', '1:1'], ['34', '3:4'], ['45', '4:5'], ['23', '2:3'], ['43', '4:3']])}${UI.slider('크기', 'profile.psize', 60, 220, 1, '%')}<div id="photo-adj" hidden>${UI.slider('확대', 'profile.pz', 1, 4, .01, '×')}${UI.slider('가로 위치', 'profile.px', 0, 100, 1, '%')}${UI.slider('세로 위치', 'profile.py', 0, 100, 1, '%')}</div></div>`, '', UI.secSw('profile.showPhoto', '프로필 사진 보이기'))}
+    ${UI.sec('정보', UI.text('닉네임', 'profile.name', '닉네임') + UI.textSw('아이디', 'profile.handle', 'profile.showHandle', '아이디') + UI.areaSw('계정 요약', 'profile.summary', 'profile.showSummary', 2, '계정을 한두 줄로 소개해 주세요'))}
+    <div id="about-list"></div>
+    <div class="section-title"><span>메뉴 순서 · 너비</span></div><div class="section" id="menu-list"></div>
+    <div class="picks" style="padding:10px 2px 0"><button type="button" class="chip" data-act="sec-add" data-type="text"><span data-icon="plus"></span>글 메뉴 추가</button><button type="button" class="chip" data-act="sec-add" data-type="tags"><span data-icon="plus"></span>태그 메뉴 추가</button></div>` },
+  { id: 'chars', icon: 'image', label: '갤러리', html: () => `${UI.head('갤러리')}
+    ${UI.sec('갤러리', `<div id="gal-opts">${UI.text('제목', 'gallery.title', '비우면 제목 없이')}${UI.seg('위치', 'gallery.pos', [['auto', '자동'], ['left', '왼쪽'], ['right', '오른쪽'], ['bottom', '아래']])}${UI.slider('크기', 'gallery.share', 28, 64, 1, '%')}</div>`, '', UI.secSw('gallery.on', '갤러리 보이기'))}
     <div class="section-title"><span id="g-count"></span></div><div class="section" id="g-list"></div>
-    
-    ${UI.sec('배치', `<div id="g-arrange-row">${UI.seg('홀수일 때', 'gallery.arrange', [['feature', '대표 강조'], ['even', '균등']])}</div>` + `<div class="row stack"><span class="row-label">배치 모양</span><div class="tiles gs-tiles" id="g-shapes"></div></div>`, '대표 강조: 1번 칸이 다른 칸의 2배 크기예요. 균등: 모든 칸이 같은 크기예요. ‘자동’은 판형과 갤러리 크기에 맞춰 알아서 골라요. 미리보기에서 사진 칸 모서리의 ⠿ 손잡이를 끌어 다른 칸에 놓으면 자리가 바뀌어요.')}
-    ${UI.sec('이름표', UI.seg('표시', 'gallery.caption', [['over', '이미지 위'], ['below', '이미지 아래'], ['none', '숨김']]) + `<div id="cap-opts">${UI.color('그라데이션 색', 'gallery.capColor')}${UI.slider('그라데이션 불투명도', 'gallery.capAlpha', 0, 100, 1, '%')}</div>`, '그라데이션은 ‘이미지 위’일 때 이름 뒤에 깔려요. 밝은 색을 고르면 글자가 어두워져요.')}` },
-  { id: 'text', icon: 'type', label: '텍스트', html: () => `${UI.head('텍스트', '글꼴과 조판을 정해요.')}
+    ${UI.sec('배치', `<div id="g-arrange-row">${UI.seg('홀수일 때', 'gallery.arrange', [['feature', '대표 강조'], ['even', '균등']])}</div>` + `<div class="row stack"><span class="row-label">배치 모양</span><div class="tiles gs-tiles" id="g-shapes"></div></div>` + `<div class="row"><span class="row-label">칸 비율<small>미리보기에서 칸 사이 경계선을 끌어서 바꿔요</small></span><button type="button" class="btn btn-sm" data-act="g-ratio-reset">처음대로</button></div>`)}
+    ${UI.sec('이름표', UI.seg('표시', 'gallery.caption', [['over', '이미지 위'], ['below', '이미지 아래'], ['none', '숨김']]) + `<div id="cap-opts">${UI.color('그라데이션 색', 'gallery.capColor')}${UI.slider('그라데이션 불투명도', 'gallery.capAlpha', 0, 100, 1, '%')}</div>`)}` },
+  { id: 'text', icon: 'type', label: '텍스트', html: () => `${UI.head('텍스트')}
     ${UI.sec('글꼴', UI.font('제목 · 이름', 'text.head', '닉네임, 메뉴 제목, 캐릭터 이름') + UI.font('본문', 'text.body', '소개 글, 태그, 계정 요약'))}
     ${UI.sec('조판', UI.slider('글자 크기', 'text.scale', 60, 140, 1, '%') + UI.slider('줄 간격', 'text.lh', 1.2, 2.2, .05, '×') + UI.slider('자간', 'text.ls', -.05, .12, .005, 'em') + UI.seg('정렬', 'text.align', [['left', '왼쪽'], ['center', '가운데']]) + UI.seg('메뉴 제목', 'text.titleStyle', [['plain', '기본'], ['accent', '포인트'], ['bold', '굵게']]) + UI.sw('단어 단위 줄바꿈', 'text.keepAll', '한글 단어가 중간에서 끊기지 않아요') + UI.sw('자동 맞춤', 'text.autofit', '글이 넘치면 크기를 줄여 카드 안에 맞춰요'))}` },
-  { id: 'deco', icon: 'sticker', label: '꾸미기', html: () => `${UI.head('꾸미기', '사진을 스티커처럼 카드 위 아무 데나 붙여요.')}
-    <div class="section-title"><span>스티커</span></div><div class="section" id="stk-list"></div>
-    <div class="picks" style="padding:10px 2px 0"><button type="button" class="chip" data-act="stk-add"><span data-icon="plus"></span>사진 추가</button></div>
-    ` },
-  { id: 'style', icon: 'palette', label: '스킨', html: () => `${UI.head('스킨', '바탕과 포인트 색을 골라요.')}
+  { id: 'style', icon: 'palette', label: '스킨', html: () => `${UI.head('스킨')}
     <div class="section-title"><span>스킨</span></div><div class="section"><div class="tiles skins" id="skin-tiles"></div></div>
     <div id="skin-opts"></div>
     <div class="section-title"><span>포인트 색</span></div><div class="section"><div class="accents" id="accents"></div></div>
-    ${UI.sec('모양', UI.slider('모서리 둥글기', 'text.radius', 0, 32, 1, 'px'))}
-    ${UI.sec('저장 화질', UI.seg('배율', 'scale', [['1', '1×'], ['2', '2×'], ['3', '3×']], true), '2×면 3:2 기준 3200 × 2133px로 저장돼요.')}` },
+    ${UI.sec('모양', UI.slider('모서리 둥글기', 'text.radius', 0, 32, 1, 'px'))}` },
+  { id: 'deco', icon: 'sticker', label: '스티커', html: () => `${UI.head('스티커')}
+    <div class="section-title"><span>스티커</span></div><div class="section" id="stk-list"></div>
+    <div class="picks" style="padding:10px 2px 0"><button type="button" class="chip" data-act="stk-add"><span data-icon="plus"></span>사진 추가</button></div>` },
+  { id: 'layout', icon: 'frame', label: '판형', html: () => `${UI.head('판형')}
+    <div class="section-title"><span>판형</span></div><div class="section"><div class="tiles ratio" id="ratio-tiles"></div><div class="row" id="custom-row" hidden><span class="row-label">직접 입력</span><div class="custom-ratio"><input class="input" type="number" min="1" max="40" id="rw" aria-label="가로"><span>:</span><input class="input" type="number" min="1" max="40" id="rh" aria-label="세로"></div></div></div>
+    ${UI.sec('저장 화질', UI.seg('배율', 'scale', [['1', '1×'], ['2', '2×'], ['3', '3×']], true))}` },
 ];
 
 const panelScroll = $('#panel-scroll'), rail = $('#rail'), app = $('#app');
@@ -683,7 +729,46 @@ card.addEventListener('pointerdown', (e) => {
   cell.classList.add('swap-from');
   gswap = { from, ghost, to: null };
 }, true);
-card.addEventListener('click', (e) => { if (e.target.closest('.g-grip')) e.stopPropagation(); }, true);
+card.addEventListener('click', (e) => { if (e.target.closest('.g-grip, .g-gut')) e.stopPropagation(); }, true);
+let gut = null;
+card.addEventListener('pointerdown', (e) => {
+  const g = e.target.closest('.g-gut'); if (!g) return;
+  e.preventDefault(); e.stopPropagation();
+  const grid = g.closest('.grid'), cs = getComputedStyle(grid);
+  gut = { grid, axis: g.dataset.axis, i: +g.dataset.i, c: trackPx(cs.gridTemplateColumns), r: trackPx(cs.gridTemplateRows),
+    k: (card.getBoundingClientRect().width / card.offsetWidth) || 1, x0: e.clientX, y0: e.clientY, moved: false };
+  gut.o = [...gut[gut.axis]];
+  grid.classList.add('gut-on');
+}, true);
+addEventListener('pointermove', (e) => {
+  if (!gut) return;
+  const d = ((gut.axis === 'c' ? e.clientX - gut.x0 : e.clientY - gut.y0) / gut.k);
+  const list = gut[gut.axis], o = gut.o, i = gut.i, MIN = 36;
+  const dd = Math.max(MIN - o[i], Math.min(o[i + 1] - MIN, d));
+  list[i] = o[i] + dd; list[i + 1] = o[i + 1] - dd;
+  if (Math.abs(d) > 1) gut.moved = true;
+  gut.grid.style[gut.axis === 'c' ? 'gridTemplateColumns' : 'gridTemplateRows'] = list.map((f) => `minmax(0, ${f.toFixed(1)}fr)`).join(' ');
+  placeGutters(gut.grid);
+  gut.grid.querySelectorAll('.g-gut').forEach((x) => { if (x.dataset.axis === gut.axis && +x.dataset.i === i) x.classList.add('on'); });
+});
+const gutEnd = () => {
+  if (!gut) return;
+  const { grid, moved } = gut; const g0 = gut; gut = null;
+  grid.classList.remove('gut-on');
+  if (!moved) return;
+  const key = grid.dataset.key;
+  const round = (l) => l.map((x) => Math.round(x));
+  state.gallery.tracks = { ...(state.gallery.tracks || {}), [key]: { c: grid.dataset.resc ? round(g0.c) : undefined, r: round(g0.r) } };
+  schedule();
+};
+addEventListener('pointerup', gutEnd);
+addEventListener('pointercancel', gutEnd);
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('[data-act="g-ratio-reset"]')) return;
+  const grid = $('#card .grid'); if (!grid) return;
+  const tr = { ...(state.gallery.tracks || {}) }; delete tr[grid.dataset.key];
+  state.gallery.tracks = tr; schedule(); toast('칸 비율을 처음대로 돌렸어요');
+});
 addEventListener('pointermove', (e) => {
   if (!gswap) return;
   gswap.ghost.style.left = `${e.clientX}px`; gswap.ghost.style.top = `${e.clientY}px`;
@@ -856,6 +941,11 @@ function syncSeg(seg) {
   $$('button', seg).forEach((b) => b.classList.toggle('on', b.dataset.v === v));
 }
 function syncIn(root) { $$('[data-k]', root).forEach(syncControl); $$('[data-seg]', root).forEach(syncSeg); }
+function paintSwitches() {
+  $$('#panel .sw-field').forEach((el) => el.classList.toggle('off', !getPath(state, el.dataset.sw)));
+  const po = document.getElementById('photo-opts'); if (po) po.classList.toggle('dim', !state.profile.showPhoto);
+  const go = document.getElementById('gal-opts'); if (go) go.classList.toggle('dim', !state.gallery.on);
+}
 function fillForm() {
   syncIn($('#panel'));
   renderAbout(); renderGallery(); renderMenuList(); renderRatio(); renderSkin(); renderPhotoRow();

@@ -968,3 +968,26 @@ textarea.input { resize: vertical; line-height: 1.6; min-height: 52px; display: 
 #card .gi.swap-to { outline: .25em solid var(--accent); outline-offset: .1em; }
 .g-ghost { position: fixed; z-index: 95; pointer-events: none; width: 84px; height: 108px; margin: -54px 0 0 -42px; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; padding: 8px; border-radius: 14px; background: var(--fill-strong, #e5e8eb) center / cover no-repeat; color: #fff; font-size: 11px; font-weight: 700; text-shadow: 0 1px 3px rgba(0,0,0,.5); box-shadow: 0 0 0 3px var(--accent), 0 14px 30px rgba(0,0,0,.3); transform: rotate(-4deg); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .g-ghost b { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); font-size: 12px; text-shadow: none; }
+
+/* ---------- 칸 비율 경계선 ---------- */
+#card .grid { position: relative; }
+#card .g-gut { position: absolute; z-index: 6; opacity: 0; transition: opacity .15s; touch-action: none; }
+#card .g-gut::after { content: ''; position: absolute; border-radius: 99px; background: var(--accent); box-shadow: 0 0 0 2px rgba(255,255,255,.9); }
+#card .g-gut-c { z-index: 7; width: 22px; margin-left: -11px; cursor: col-resize; }
+#card .g-gut-c::after { left: 9px; width: 4px; top: 30%; bottom: 30%; }
+#card .g-gut-r { height: 22px; margin-top: -11px; cursor: row-resize; }
+#card .g-gut-r::after { top: 9px; height: 4px; left: 30%; right: 30%; }
+#card .gal:hover .g-gut, #card .grid.gut-on .g-gut { opacity: .55; }
+#card .g-gut:hover, #card .g-gut.on { opacity: 1 !important; }
+@media (hover: none) { #card .g-gut { opacity: .5; } }
+#card.exporting .g-gut { display: none !important; }
+#card .grid.gut-on { cursor: grabbing; }
+
+/* ---------- 켜고 끄기를 칸 옆에 ---------- */
+.section-title .sec-sw { margin-left: auto; }
+.section-title:has(.sec-sw) { display: flex; align-items: center; padding-right: 6px; }
+.switch.sm { transform: scale(.82); transform-origin: right center; }
+.sw-field .row-top { display: flex; align-items: center; justify-content: space-between; }
+.sw-field.off .input { opacity: .45; }
+.sw-field.off .row-label::after { content: '숨김'; margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: var(--fill); color: var(--text-3); font-size: 11px; font-weight: 600; }
+#photo-opts.dim, #gal-opts.dim { opacity: .45; }
