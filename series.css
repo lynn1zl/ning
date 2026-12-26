@@ -1,0 +1,52 @@
+/* 니니닝 시리즈 공통 상단바 (발췌기 기준 · 네 사이트가 같이 씀 · 각 사이트 style.css 다음에 불러옴) */
+html .appbar { height: 60px; gap: 12px; padding: 0 16px 0 20px; background: var(--surface); border-bottom: 1px solid rgba(0, 23, 51, .07); }
+@media (prefers-color-scheme: dark) { html .appbar { border-bottom-color: rgba(255, 255, 255, .08); } }
+html .appbar .brand { flex: none; }
+html .appbar .brand-mark { width: 32px; height: 32px; border-radius: 10px; }
+html .appbar .brand-name { font-size: 17px; font-weight: 700; letter-spacing: -.03em; }
+html .appbar .appbar-tools { display: flex; gap: 2px; margin-left: 12px; }
+html .appbar .appbar-right { gap: 6px; }
+
+/* 아이콘 버튼 38 · 아이콘 22 / 글자 버튼 40 · 14px (공지 · 복사 · 저장 높이를 같게) */
+html .appbar .icon-btn { width: 38px; height: 38px; padding: 0; border-radius: 12px; display: inline-grid; place-items: center; }
+html .appbar .icon-btn svg, html .appbar .icon-btn > span > svg { width: 22px; height: 22px; }
+html .appbar .icon-btn > span { display: grid; place-items: center; }
+html .appbar .btn { height: 40px; padding: 0 16px; border-radius: 12px; font-size: 14px; font-weight: 600; gap: 6px; }
+html .appbar .btn .btn-icon, html .appbar .btn .btn-icon svg { width: 18px; height: 18px; }
+html .appbar #btn-notice, html .appbar .ns-nbtn { height: 40px; padding: 0 14px; font-size: 14px; }
+
+@media (max-width: 900px) {
+  html .appbar { height: 54px; padding: 0 8px 0 14px; gap: 6px; }
+  html .appbar .btn { height: 36px; padding: 0 14px; border-radius: 11px; }
+  html .appbar #btn-copy, html .appbar #btn-notice, html .appbar .ns-nbtn { width: 36px; height: 36px; padding: 0; justify-content: center; }
+}
+@media (max-width: 900px) {
+  /* 발췌기 · 메인트 · 서사: 실행 취소는 오른쪽 버튼들 곁으로 */
+  html .appbar .appbar-tools { margin-left: auto; }
+  html .appbar .appbar-right { margin-left: 0; }
+  /* 외관표: 인원 · 관계성 버튼이 실행 취소 뒤에 있어서 오른쪽 묶음만 오른쪽으로 */
+  html.ns-look .appbar .appbar-tools { margin-left: 4px; }
+  html.ns-look .appbar .appbar-right { margin-left: auto; }
+}
+@media (max-width: 560px) {
+  /* 외관표도 좁은 화면에서는 인원 · 관계성이 ⋯ 메뉴로 가므로 다른 사이트처럼 실행 취소를 오른쪽 묶음 곁에 */
+  html.ns-look .appbar .appbar-tools { margin-left: auto; }
+  html.ns-look .appbar .appbar-right { margin-left: 0; }
+  html.ns-look .appbar { padding: 0 8px 0 12px; gap: 4px; }
+  html.ns-look .appbar .appbar-right { gap: 4px; }
+  html.ns-look .appbar #btn-save { width: 36px; padding: 0; justify-content: center; }
+}
+@media (max-width: 360px) { html.ns-look .appbar .ns-caret { display: none; } }
+@media (min-width: 361px) and (max-width: 400px) { html.ns-look .appbar .ns-caret { display: inline; } }
+/* 좁은 휴대폰: 간격을 줄이고, 더 좁으면 저장 버튼은 아이콘만 */
+@media (max-width: 430px) {
+  html .appbar { gap: 4px; }
+  html .appbar .appbar-right { gap: 4px; }
+  html .appbar .ns-trigger { padding: 2px 4px 2px 2px; gap: 6px; }
+}
+@media (max-width: 380px) {
+  html .appbar #btn-save { width: 36px; padding: 0; justify-content: center; }
+  html .appbar #btn-save .btn-label { display: none; }
+  html .appbar #btn-save .btn-icon { display: inline-grid !important; }
+}
+@media (max-width: 340px) { html .appbar .ns-caret { display: none; } }
