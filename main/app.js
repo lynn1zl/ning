@@ -574,8 +574,8 @@ new ResizeObserver(() => fit()).observe(stage);
    설정 패널
    ========================================================= */
 const UI = {
-  head: (t, p = '') => `<div class="pane-head"><h2>${t}</h2>${p ? `<p>${p}</p>` : ''}</div>`,
-  sec: (title, body, foot = '', right = '') => `<div class="section-title"><span>${title}</span>${right}</div><div class="section">${body}</div>${foot ? `<p class="footnote">${foot}</p>` : ''}`,
+  head: (t) => `<div class="pane-head"><h2>${t}</h2></div>`, // 탭 제목만 (설명 문구 없이)
+  sec: (title, body, foot = '', right = '') => `<div class="section-title"><span>${title}</span>${right}</div><div class="section">${body}</div>`, // 섹션 아래 설명은 넣지 않음
   text: (label, k, ph = '') => `<div class="row stack"><span class="row-label">${label}</span><input class="input" type="text" data-k="${k}" placeholder="${esc(ph)}"></div>`,
   area: (label, k, rows = 4, ph = '') => `<div class="row stack">${label ? `<span class="row-label">${label}</span>` : ''}<textarea class="input" rows="${rows}" data-k="${k}" placeholder="${esc(ph)}"></textarea></div>`,
   slider: (label, k, min, max, step = 1, unit = '') => `<div class="row stack"><div class="row-top"><span class="row-label">${label}</span><span class="val" data-unit="${unit}"></span></div><input type="range" class="slider" min="${min}" max="${max}" step="${step}" data-k="${k}" aria-label="${label}"></div>`,
@@ -590,16 +590,16 @@ const PANES = [
     <div class="section-title"><span>판형</span></div><div class="section"><div class="tiles ratio" id="ratio-tiles"></div><div class="row" id="custom-row" hidden><span class="row-label">직접 입력</span><div class="custom-ratio"><input class="input" type="number" min="1" max="40" id="rw" aria-label="가로"><span>:</span><input class="input" type="number" min="1" max="40" id="rh" aria-label="세로"></div></div></div>
     <div class="section-title"><span>메뉴</span></div><div class="section" id="menu-list"></div>
     <div class="picks" style="padding:10px 2px 0"><button type="button" class="chip" data-act="sec-add" data-type="text"><span data-icon="plus"></span>글 메뉴 추가</button><button type="button" class="chip" data-act="sec-add" data-type="tags"><span data-icon="plus"></span>태그 메뉴 추가</button></div>
-    <p class="footnote">‘반’ 너비 메뉴 두 개가 이어지면 나란히 놓여요.</p>
+    
     ${UI.sec('갤러리', UI.sw('갤러리 보이기', 'gallery.on') + UI.text('제목', 'gallery.title', '비우면 제목 없이') + UI.seg('위치', 'gallery.pos', [['auto', '자동'], ['left', '왼쪽'], ['right', '오른쪽'], ['bottom', '아래']]) + UI.slider('크기', 'gallery.share', 28, 64, 1, '%'), '자동은 가로형이면 오른쪽, 세로형 · 정사각형이면 아래예요.')}` },
   { id: 'about', icon: 'note', label: '소개', html: () => `${UI.head('소개')}
     ${UI.sec('프로필 사진', `<div class="row img-row" data-drop-row="photo"><button type="button" class="thumb" data-pick="photo" aria-label="프로필 사진 넣기">${icon('person')}</button><div class="img-txt"><b id="photo-state">사진 넣기</b><small>눌러서 파일이나 링크로 넣어요</small></div></div>${UI.seg('모양', 'profile.pshape', [['circle', '원'], ['rounded', '둥근 사각'], ['square', '사각']])}${UI.seg('비율', 'profile.pratio', [['11', '1:1'], ['34', '3:4'], ['45', '4:5'], ['23', '2:3'], ['43', '4:3']])}${UI.slider('크기', 'profile.psize', 60, 220, 1, '%')}<div id="photo-adj" hidden>${UI.slider('확대', 'profile.pz', 1, 4, .01, '×')}${UI.slider('가로 위치', 'profile.px', 0, 100, 1, '%')}${UI.slider('세로 위치', 'profile.py', 0, 100, 1, '%')}</div>`, '사진을 끌어다 놓거나 <b>Ctrl/⌘ + V</b>로 붙여넣어도 돼요. 미리보기에서 사진을 끌거나 휠을 굴려도 맞출 수 있어요. ‘원’은 1:1일 때만 동그랗고, 다른 비율에서는 둥근 사각이 돼요.')}
     ${UI.sec('정보', UI.text('닉네임', 'profile.name', '닉네임') + `<div class="row stack"><span class="row-label">아이디</span><input class="input" type="text" data-k="profile.handle" placeholder="아이디" autocapitalize="off" spellcheck="false"></div>` + UI.area('계정 요약', 'profile.summary', 2, '계정을 한두 줄로 소개해 주세요'))}
     ${UI.sec('보이기', UI.sw('프로필 사진', 'profile.showPhoto', '끄면 카드에서 사진 칸이 빠져요') + UI.sw('아이디', 'profile.showHandle') + UI.sw('계정 요약', 'profile.showSummary'))}
-    <div id="about-list"></div><p class="footnote">글 칸을 누르면 뜨는 도구로 <b>굵게</b> · <i>기울임</i> · <u>밑줄</u> · 형광펜 · 글자 색을 넣을 수 있어요. 단축키 Ctrl/⌘ + B · I · U · Shift + H</p>` },
+    <div id="about-list"></div>` },
   { id: 'chars', icon: 'image', label: '갤러리', html: () => `${UI.head('갤러리', '1개부터 6개까지, 개수에 맞춰 그리드가 알아서 배치돼요.')}
     <div class="section-title"><span id="g-count"></span></div><div class="section" id="g-list"></div>
-    <p class="footnote">사진은 칸에 끌어다 놓거나, 여러 장을 한 번에 고르거나, 링크로 넣어도 돼요. 이미지 주소를 복사해 <b>Ctrl/⌘ + V</b>로 붙여넣어도 돼요. 미리보기에서 사진을 끌면 위치가, 휠을 굴리면 확대가 바뀌어요. 커미션 출처는 이미지 오른쪽 아래에 작게 들어가요.</p>
+    
     ${UI.sec('배치', UI.seg('홀수일 때', 'gallery.arrange', [['feature', '대표 강조'], ['even', '균등']]) + `<div class="row stack"><span class="row-label">배치 모양</span><div class="tiles gs-tiles" id="g-shapes"></div></div>`, '대표 강조: 1번 칸이 다른 칸의 2배 크기예요. 균등: 모든 칸이 같은 크기예요. ‘자동’은 판형과 갤러리 크기에 맞춰 알아서 골라요. 미리보기에서 사진 칸 모서리의 ⠿ 손잡이를 끌어 다른 칸에 놓으면 자리가 바뀌어요.')}
     ${UI.sec('이름표', UI.seg('표시', 'gallery.caption', [['over', '이미지 위'], ['below', '이미지 아래'], ['none', '숨김']]) + `<div id="cap-opts">${UI.color('그라데이션 색', 'gallery.capColor')}${UI.slider('그라데이션 불투명도', 'gallery.capAlpha', 0, 100, 1, '%')}</div>`, '그라데이션은 ‘이미지 위’일 때 이름 뒤에 깔려요. 밝은 색을 고르면 글자가 어두워져요.')}` },
   { id: 'text', icon: 'type', label: '텍스트', html: () => `${UI.head('텍스트', '글꼴과 조판을 정해요.')}
@@ -608,7 +608,7 @@ const PANES = [
   { id: 'deco', icon: 'sticker', label: '꾸미기', html: () => `${UI.head('꾸미기', '사진을 스티커처럼 카드 위 아무 데나 붙여요.')}
     <div class="section-title"><span>스티커</span></div><div class="section" id="stk-list"></div>
     <div class="picks" style="padding:10px 2px 0"><button type="button" class="chip" data-act="stk-add"><span data-icon="plus"></span>사진 추가</button></div>
-    <p class="footnote">미리보기에서 스티커를 끌어서 옮기고, 오른쪽 아래 손잡이로 크기를, 위쪽 손잡이로 회전을 바꿔요. 스티커를 누르면 그림자 · 테두리 · 투명도 · 자르기 · 배경 지우기를 할 수 있어요. 이 탭을 연 채로 사진을 끌어다 놓거나 붙여넣어도 돼요.</p>` },
+    ` },
   { id: 'style', icon: 'palette', label: '스킨', html: () => `${UI.head('스킨', '바탕과 포인트 색을 골라요.')}
     <div class="section-title"><span>스킨</span></div><div class="section"><div class="tiles skins" id="skin-tiles"></div></div>
     <div id="skin-opts"></div>
@@ -811,11 +811,11 @@ function renderSkin() {
   $('#skin-tiles').innerHTML = SKINS.map(([id, l]) => `<button type="button" class="tile${sk.type === id ? ' on' : ''}" data-act="skin" data-s="${id}">${skinPV(id)}<span>${l}</span></button>`).join('');
   let o = '';
   if (sk.type === 'mac') o = UI.sec('macOS', UI.seg('배경화면', 'skin.wall', Object.entries(WALLS).map(([k, [n]]) => [k, n])) + UI.seg('창', 'skin.winTone', [['light', '라이트'], ['dark', '다크']]));
-  else if (sk.type === 'glass') o = `<div class="section-title"><span>글래스 배경</span></div><div class="section"><div class="tiles pats">${Object.entries(GLASS).map(([k, [n]]) => `<button type="button" class="tile${sk.glass === k ? ' on' : ''}" data-act="glass" data-g="${k}"><span class="pat-pv" style="background:${glassBG(k)}"></span><span>${n}</span></button>`).join('')}<button type="button" class="tile${sk.glass === 'solid' ? ' on' : ''}" data-act="glass" data-g="solid"><span class="pat-pv" style="background:${sk.glassColor}"></span><span>단색</span></button></div>${sk.glass === 'solid' ? UI.color('바탕 색', 'skin.glassColor') : ''}</div><p class="footnote">흐린 빛 위에 반투명한 판을 띄운 스타일이에요. 단색은 바탕 색을 직접 골라요.</p>`;
-  else if (sk.type === 'editorial') o = `<p class="footnote" style="padding-top:12px">잡지 지면처럼 굵은 이름과 검은 괘선으로 정리해요. 맨 위에 날짜가 든 머리말이 들어가요.</p>`;
-  else if (sk.type === 'block') o = `<p class="footnote" style="padding-top:12px">프로필 줄까지 포인트 색 띠를 깔아요. 띠 색은 아래 포인트 색으로 바꿔요.</p>`;
-  else if (sk.type === 'note') o = `<p class="footnote" style="padding-top:12px">줄 노트 위에 적은 것처럼 보여요. 닉네임에 형광펜이 들어가요.</p>`;
-  else if (sk.type === 'film') o = `<p class="footnote" style="padding-top:12px">필름 한 컷처럼 위아래에 구멍과 번호가 들어가요.</p>`;
+  else if (sk.type === 'glass') o = `<div class="section-title"><span>글래스 배경</span></div><div class="section"><div class="tiles pats">${Object.entries(GLASS).map(([k, [n]]) => `<button type="button" class="tile${sk.glass === k ? ' on' : ''}" data-act="glass" data-g="${k}"><span class="pat-pv" style="background:${glassBG(k)}"></span><span>${n}</span></button>`).join('')}<button type="button" class="tile${sk.glass === 'solid' ? ' on' : ''}" data-act="glass" data-g="solid"><span class="pat-pv" style="background:${sk.glassColor}"></span><span>단색</span></button></div>${sk.glass === 'solid' ? UI.color('바탕 색', 'skin.glassColor') : ''}</div>`;
+  else if (sk.type === 'editorial') o = ``;
+  else if (sk.type === 'block') o = ``;
+  else if (sk.type === 'note') o = ``;
+  else if (sk.type === 'film') o = ``;
   else if (sk.type === 'grid') o = UI.sec('그리드', UI.seg('톤', 'skin.gt', Object.entries(GT).map(([k, [n]]) => [k, n])), '가는 선으로 칸을 나눈 격자예요. 모서리에 재단 표시가 들어가요.');
   else if (sk.type === 'pattern') o = `<div class="section-title"><span>무늬</span></div><div class="section"><div class="tiles pats">${PATTERNS.map(([p, n]) => `<button type="button" class="tile${sk.pattern === p ? ' on' : ''}" data-act="pattern" data-p="${p}"><span class="pat-pv" style="background:${svgURI(patternSVG(p, sk.patFg, 16))} 0 0/16px 16px, ${sk.patBg}"></span><span>${n}</span></button>`).join('')}</div>${UI.color('바탕 색', 'skin.patBg')}${UI.color('무늬 색', 'skin.patFg')}${UI.slider('무늬 크기', 'skin.patSize', 16, 96, 2, 'px')}</div>`;
   else if (sk.type === 'photo') o = UI.sec('사진 배경', `<div class="row img-row"><button type="button" class="thumb" data-pick="bg" aria-label="배경 사진 고르기" style="${imgURL(sk.image) ? `background-image:url(&quot;${imgURL(sk.image)}&quot;)` : ''}">${imgURL(sk.image) ? '' : icon('image')}</button><div class="img-txt"><b>${sk.image ? '배경 사진' : '사진 넣기'}</b><small>눌러서 ${sk.image ? '바꾸거나 지워요' : '파일이나 링크로 넣어요'}</small></div></div>` + UI.seg('채우기', 'skin.imgFit', [['cover', '꽉 채우기'], ['tile', '바둑판']]) + UI.seg('덮개', 'skin.dimTone', [['dark', '어둡게'], ['light', '밝게']]) + UI.slider('덮개 농도', 'skin.dim', 0, 80, 1, '%'));
@@ -1678,7 +1678,7 @@ function renderStickerList() {
     sh('button', { type: 'button', class: 'stk-thumb', title: '미리보기에서 고르기', onclick: () => { stkSelect(s.id); if (isMobile()) app.classList.remove('sheet-open'); } }, sh('img', { src: imgURL(s.img), alt: '' })),
     sh('span', { class: 'row-label' }, `스티커 ${i + 1}`),
     sh('button', { type: 'button', class: 'icon-btn sm', title: '삭제', 'aria-label': `스티커 ${i + 1} 삭제`, html: stkIcon(STK_IC.trash), onclick: () => stkDelete(s.id) })))
-    : [sh('div', { class: 'row stk-empty' }, sh('span', { class: 'row-label' }, '아직 스티커가 없어요', sh('small', {}, '사진을 올려서 카드 위 아무 데나 붙여 보세요')))]));
+    : [sh('div', { class: 'row stk-empty' }, sh('span', { class: 'row-label' }, '아직 스티커가 없어요'))]));
 }
 document.addEventListener('click', (e) => { if (e.target.closest('[data-act="stk-add"]')) stkFile.click(); });
 
