@@ -532,6 +532,10 @@ function paintLook() {
   $('#menu-pimg').disabled = S.mode !== 2;
   $('#menu-pimg').textContent = S.showPairImg ? '페어 이미지 칸 빼기' : '페어 이미지 칸 넣기';
   $('#menu-swap').disabled = S.mode !== 2;
+  // 좁은 화면: 인원 · 관계성은 ⋯ 메뉴에서
+  $$('#pop-more [data-act^="mode"]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.act === `mode${S.mode}`)));
+  $('#menu-rel').setAttribute('aria-pressed', String(S.showRel));
+  $('#menu-rel').disabled = S.mode !== 2;
   requestAnimationFrame(fitStage);
 }
 function paintBubbles() {
@@ -1683,6 +1687,8 @@ $('#pop-more').addEventListener('click', e => {
   if (act === 'export') exportJSON();
   if (act === 'swap') $('#btn-swap').click();
   if (act === 'pimg') $('#btn-pimg').click();
+  if (act === 'mode2' || act === 'mode1') { S.mode = act === 'mode2' ? 2 : 1; paintLook(); save(); }
+  if (act === 'rel') $('#btn-rel').click();
 });
 $$('.modal').forEach(m => m.addEventListener('click', e => {
   if (e.target === m || e.target.closest('[data-close]')) m.hidden = true;
