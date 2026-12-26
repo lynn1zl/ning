@@ -880,3 +880,71 @@ textarea.input { resize: vertical; line-height: 1.6; min-height: 52px; display: 
 .appbar-right { margin-left: auto; }
 .pane-head h2 { font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
 @media (max-width: 900px) { .appbar-tools { margin-left: auto; } .appbar-right { margin-left: 0; } }
+
+/* ---------- 스티커 (자유 배치 사진) ---------- */
+#card .stk { position: absolute; z-index: 30; touch-action: none; cursor: grab; transform-origin: 50% 50%; user-select: none; -webkit-user-select: none; }
+#card .stk:active { cursor: grabbing; }
+#card .stk img { display: block; width: 100%; height: auto; pointer-events: none; box-sizing: border-box; }
+#card .stk .stk-ui { display: none; }
+#card .stk.sel .stk-ui { display: block; }
+#card .stk-frame { position: absolute; inset: -3px; border: 2px solid var(--accent); border-radius: 4px; pointer-events: none; }
+#card .stk-rs { position: absolute; right: -11px; bottom: -11px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px var(--accent), 0 2px 6px rgba(0,0,0,.25); cursor: nwse-resize; }
+#card .stk-rot { position: absolute; left: 50%; top: -42px; width: 28px; height: 28px; margin-left: -14px; border-radius: 50%; background: #fff; color: var(--accent); box-shadow: 0 0 0 2px var(--accent), 0 2px 6px rgba(0,0,0,.25); cursor: grab; padding: 5px; }
+#card .stk-rot svg { width: 100%; height: 100%; display: block; }
+#card .stk-rot::after { content: ''; position: absolute; left: 50%; top: 100%; width: 2px; height: 14px; margin-left: -1px; background: var(--accent); }
+#card.exporting .stk-ui { display: none !important; }
+@media (pointer: coarse) { #card .stk-rs { width: 30px; height: 30px; right: -15px; bottom: -15px; } #card .stk-rot { width: 34px; height: 34px; margin-left: -17px; top: -50px; } }
+
+.stk-bar { position: fixed; z-index: 70; display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 14px; background: var(--surface); box-shadow: var(--shadow-pop, 0 10px 30px rgba(0,0,0,.16)), 0 0 0 1px var(--hair, rgba(0,0,0,.06)); }
+.stk-bar[hidden] { display: none; }
+.sb-btn { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; min-width: 52px; padding: 6px 6px 5px; border: 0; border-radius: 10px; background: none; color: var(--text-2); font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; }
+.sb-btn span:first-child { width: 20px; height: 20px; display: grid; }
+.sb-btn svg { width: 20px; height: 20px; }
+.sb-btn:hover { background: var(--fill); color: var(--text); }
+.sb-btn.on { color: var(--accent); background: var(--accent-soft); }
+.sb-btn.danger:hover { color: var(--danger, #f04452); }
+.sb-sep { width: 1px; height: 30px; margin: 0 3px; background: var(--hair, rgba(0,0,0,.08)); }
+@media (max-width: 560px) { .sb-btn { min-width: 0; padding: 6px 5px 5px; } .sb-l { font-size: 10px; } }
+@media (max-width: 400px) { .sb-l { display: none; } .sb-btn { padding: 8px; } }
+
+.stk-pop { position: fixed; z-index: 71; width: 280px; max-width: calc(100vw - 20px); padding: 14px 16px 12px; border-radius: 16px; background: var(--surface); box-shadow: var(--shadow-pop, 0 12px 36px rgba(0,0,0,.18)), 0 0 0 1px var(--hair, rgba(0,0,0,.06)); }
+.stk-pop[hidden] { display: none; }
+.stk-pop.sheet { left: 10px !important; right: 10px; bottom: 10px; top: auto !important; width: auto; max-width: none; }
+.sp-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0 2px; font-size: 13.5px; color: var(--text-2); }
+.sp-row output { font-variant-numeric: tabular-nums; color: var(--text-3); font-size: 12.5px; }
+.sp-row small { display: block; font-size: 11.5px; color: var(--text-3); margin-top: 2px; }
+.sp-head { margin-top: 0; }
+.sp-head b { font-size: 15px; color: var(--text); }
+.sp-sub { margin: 10px 0 6px; font-size: 12.5px; color: var(--text-3); }
+.sp-colors { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.sp-dot { width: 26px; height: 26px; border-radius: 50%; border: 0; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); cursor: pointer; }
+.sp-dot.on { box-shadow: inset 0 0 0 1px rgba(0,0,0,.12), 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+.sp-pick { width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red); cursor: pointer; }
+.sp-pick::-webkit-color-swatch-wrapper { padding: 0; } .sp-pick::-webkit-color-swatch { border: 0; border-radius: 50%; opacity: 0; }
+.sp-foot { display: flex; justify-content: flex-end; margin-top: 12px; }
+
+.stk-modal { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 16px; background: rgba(0,0,0,.45); }
+.stk-mbox { width: min(620px, 100%); max-height: calc(100vh - 32px); overflow: auto; border-radius: 20px; background: var(--surface); box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+.stk-mhead { padding: 18px 20px 4px; font-size: 17px; }
+.stk-mbody { padding: 8px 20px 4px; }
+.stk-mfoot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px 18px; }
+.stk-tip { margin: 8px 2px 0; font-size: 12.5px; color: var(--text-3); line-height: 1.5; }
+.stk-cseg { margin-bottom: 12px; }
+.stk-cstage, .stk-bgstage { display: grid; place-items: center; padding: 12px; border-radius: 14px; background: repeating-conic-gradient(#e9ecef 0 25%, #fff 0 50%) 0 0 / 16px 16px; }
+.stk-cview { position: relative; touch-action: none; user-select: none; }
+.stk-cview > img { display: block; width: 100%; height: 100%; pointer-events: none; }
+.stk-cframe { position: absolute; box-shadow: 0 0 0 9999px rgba(0,0,0,.45); outline: 2px solid #fff; cursor: move; }
+.stk-cframe.round { border-radius: 50%; }
+.stk-ch { position: absolute; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
+.ch-nw { left: -9px; top: -9px; cursor: nwse-resize; } .ch-ne { right: -9px; top: -9px; cursor: nesw-resize; }
+.ch-sw { left: -9px; bottom: -9px; cursor: nesw-resize; } .ch-se { right: -9px; bottom: -9px; cursor: nwse-resize; }
+.stk-cstage { overflow: hidden; }
+.stk-bgview { display: block; max-width: 100%; cursor: crosshair; }
+.stk-bgsw { width: 22px; height: 22px; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.15); }
+.sp-allrow { margin-top: 12px; }
+
+#stk-list .stk-row { gap: 12px; }
+#stk-list .stk-row.on { background: var(--accent-soft); }
+.stk-thumb { flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: repeating-conic-gradient(#e9ecef 0 25%, #fff 0 50%) 0 0 / 10px 10px; cursor: pointer; }
+.stk-thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
+#stk-list .row-label { flex: 1; }

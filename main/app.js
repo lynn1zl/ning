@@ -16,6 +16,7 @@ const ICONS = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   minus: '<path d="M5 12h14"/>',
   x: '<path d="M6 6l12 12M18 6 6 18"/>',
+  sticker: '<path d="M15.5 20H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v8.5z"/><path d="M20 15.5h-3a1.5 1.5 0 0 0-1.5 1.5v3"/>',
   trash: '<path d="M5 7h14M10 4h4M7 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h5a1.5 1.5 0 0 0 1.5-1.5L17 7"/>',
   up: '<path d="m6 15 6-6 6 6"/>',
   down: '<path d="m6 9 6 6 6-6"/>',
@@ -89,6 +90,7 @@ function defaults() {
     text: { head: 'Pretendard', body: 'Pretendard', scale: 100, lh: 1.6, ls: 0, align: 'left', keepAll: true, titleStyle: 'plain', autofit: true, radius: 16 },
     skin: { type: 'white', accent: '#3182f6', wall: 'mist', winTone: 'light', gt: 'light', glass: 'aurora', glassColor: '#dbe7fb', pattern: 'dots', patBg: '#e8f3ff', patFg: '#c4dcfc', patSize: 36, image: null, imgFit: 'cover', dimTone: 'dark', dim: 20, panelTone: 'light', panelAlpha: 92 },
     layout: { ratio: '32', w: 3, h: 2 },
+    stickers: [], // 스티커(자유 배치 사진): { id, img, x, y, w, rot, op, sh, bd, round }
     scale: 2,
   };
 }
@@ -172,7 +174,7 @@ function readImage(file, max = 1800) {
 }
 async function addImage(file, max) { const id = uid(); IMG[id] = await readImage(file, max); return id; }
 function usedImages() {
-  const ids = new Set([state.profile.photo, state.skin.image, ...state.gallery.items.map((i) => i.img)].filter(Boolean));
+  const ids = new Set([state.profile.photo, state.skin.image, ...state.gallery.items.map((i) => i.img), ...(state.stickers || []).map((x) => x.img)].filter(Boolean));
   return Object.fromEntries(Object.entries(IMG).filter(([k]) => ids.has(k)));
 }
 
@@ -443,13 +445,14 @@ function render() {
       const edge = `<span>${handle ? '@' + esc(handle).toUpperCase() : 'PROFILE'}</span><span>▸ 01</span><span>▸ 01A</span><span>${today}</span>`;
       html += `<div class="strip" style="top:0;height:${sh}px;background:${holes.replace(/"/g, '&quot;')} 0 0/${step}px ${sh}px repeat-x"></div><div class="strip" style="bottom:0;height:${sh}px;background:${holes.replace(/"/g, '&quot;')} 0 0/${step}px ${sh}px repeat-x"></div><div class="edge" style="top:${sh}px">${edge}</div><div class="edge" style="bottom:${sh}px">${edge}</div>`;
       html += `<div class="content" style="left:${pad}px;right:${pad}px;top:${Math.round(sh + pad * .75)}px;bottom:${Math.round(sh + pad * .75)}px">${lay}</div>`;
-      card.innerHTML = html; layoutPass(); fit(); return;
+      card.innerHTML = html; if (typeof renderStickers === 'function') renderStickers(); layoutPass(); fit(); return;
     }
     if (state.skin.type === 'note') { const mg = Math.round(k * .035); html += `<div class="punch" style="left:${Math.round(mg * .45)}px"></div>`; }
     if (state.skin.type === 'grid') html += [[pad, pad], [W - pad, pad], [pad, H - pad], [W - pad, H - pad]].map(([x, y]) => `<i class="cm" style="left:${x}px;top:${y}px"></i>`).join('');
     html += `<div class="content" style="inset:${pad}px">${lay}</div>`;
   }
   card.innerHTML = html;
+  if (typeof renderStickers === 'function') renderStickers();
   layoutPass();
   fit();
 }
@@ -555,6 +558,10 @@ const PANES = [
   { id: 'text', icon: 'type', label: '텍스트', html: () => `${UI.head('텍스트', '글꼴과 조판을 정해요.')}
     ${UI.sec('글꼴', UI.font('제목 · 이름', 'text.head', '닉네임, 메뉴 제목, 캐릭터 이름') + UI.font('본문', 'text.body', '소개 글, 태그, 계정 요약'))}
     ${UI.sec('조판', UI.slider('글자 크기', 'text.scale', 60, 140, 1, '%') + UI.slider('줄 간격', 'text.lh', 1.2, 2.2, .05, '×') + UI.slider('자간', 'text.ls', -.05, .12, .005, 'em') + UI.seg('정렬', 'text.align', [['left', '왼쪽'], ['center', '가운데']]) + UI.seg('메뉴 제목', 'text.titleStyle', [['plain', '기본'], ['accent', '포인트'], ['bold', '굵게']]) + UI.sw('단어 단위 줄바꿈', 'text.keepAll', '한글 단어가 중간에서 끊기지 않아요') + UI.sw('자동 맞춤', 'text.autofit', '글이 넘치면 크기를 줄여 카드 안에 맞춰요'))}` },
+  { id: 'deco', icon: 'sticker', label: '꾸미기', html: () => `${UI.head('꾸미기', '사진을 스티커처럼 카드 위 아무 데나 붙여요.')}
+    <div class="section-title"><span>스티커</span></div><div class="section" id="stk-list"></div>
+    <div class="picks" style="padding:10px 2px 0"><button type="button" class="chip" data-act="stk-add"><span data-icon="plus"></span>사진 추가</button></div>
+    <p class="footnote">미리보기에서 스티커를 끌어서 옮기고, 오른쪽 아래 손잡이로 크기를, 위쪽 손잡이로 회전을 바꿔요. 스티커를 누르면 그림자 · 테두리 · 투명도 · 자르기 · 배경 지우기를 할 수 있어요. 이 탭을 연 채로 사진을 끌어다 놓거나 붙여넣어도 돼요.</p>` },
   { id: 'style', icon: 'palette', label: '스킨', html: () => `${UI.head('스킨', '바탕과 포인트 색을 골라요.')}
     <div class="section-title"><span>스킨</span></div><div class="section"><div class="tiles skins" id="skin-tiles"></div></div>
     <div id="skin-opts"></div>
@@ -1058,6 +1065,7 @@ document.addEventListener('drop', (e) => {
   const files = [...e.dataTransfer.files];
   if (!files.length) { const u = (e.dataTransfer.getData('text/uri-list') || '').split('\n').find((x) => /^https?:/i.test(x.trim())); if (u) loadImageURL(d ? d.target : linkTarget(), u.trim()); return; }
   if (d) putImages(d.target, files);
+  else if (curPane === 'deco' && typeof addStickers === 'function') addStickers(files);
   else if (curPane === 'about') putImages('photo', files);
   else putImages('g-new', files);
 });
@@ -1070,6 +1078,7 @@ document.addEventListener('paste', (e) => {
     return;
   }
   e.preventDefault();
+  if (curPane === 'deco' && typeof addStickers === 'function') { addStickers(files); return; }
   putImages(curPane === 'about' ? 'photo' : curPane === 'style' && state.skin.type === 'photo' ? 'bg' : 'g-new', files);
 });
 
@@ -1145,7 +1154,7 @@ async function renderBlob() {
     style: { transform: 'none', margin: '0' },
     fontEmbedCSS: await buildFontCSS(),
     cacheBust: false,
-    filter: (n) => !(n.classList && n.classList.contains('ph-hint')), // 빈 칸 안내는 빼고 저장
+    filter: (n) => !(n.classList && (n.classList.contains('ph-hint') || n.classList.contains('stk-ui'))), // 빈 칸 안내 · 스티커 손잡이는 빼고 저장
   };
   card.classList.add('exporting');
   try {
@@ -1289,4 +1298,472 @@ dbGet('state')
   .catch(() => {})
   .finally(() => { loaded = true; cur = snap(); past = []; future = []; histBtns(); });
 if (document.fonts) document.fonts.addEventListener('loadingdone', () => render());
+
+/* =========================================================
+   스티커 (자유 배치 사진): 카드 위 아무 데나 올려 꾸미기
+   - 끌어서 옮기기 · 오른쪽 아래 손잡이로 크기 · 위쪽 손잡이로 회전
+   - 누르면 도구 막대: 그림자 · 테두리 · 투명도 · 자르기 · 배경 지우기 · 삭제
+   - 사진은 IMG(아이디 → dataURL)에, 상태에는 { id, img, x, y, w, rot, op, sh, bd, round }
+   ========================================================= */
+var stkReady = false;
+const STK_SH = { on: false, color: '#000000', angle: 90, op: 0.3, dist: 8 };
+const STK_BD = { on: false, color: '#ffffff', w: 4 };
+const STK_SH_COLORS = ['#000000', '#5b4636', '#2b3a55', '#7a2e3a', '#8a7f6a', '#ffffff'];
+const STK_BD_COLORS = ['#ffffff', '#000000', '#8a8f98', '#e9dcc6', '#f4b6c2', '#2b3a55'];
+let stkSel = null;
+
+const sh = (tag, attrs = {}, ...kids) => {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'html') el.innerHTML = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  kids.flat().forEach((c) => { if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c))); });
+  return el;
+};
+const stkIcon = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const STK_IC = {
+  shadow: '<rect x="4" y="4" width="12" height="12" rx="2.5"/><path d="M20 8v9a3 3 0 0 1-3 3H8"/>',
+  border: '<rect x="4" y="4" width="16" height="16" rx="3"/><rect x="8" y="8" width="8" height="8" rx="1.5"/>',
+  op: '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>',
+  crop: '<path d="M7 3v14h14"/><path d="M3 7h14v14"/>',
+  wand: '<path d="m4 20 11-11"/><path d="m14 4 .8 2.2L17 7l-2.2.8L14 10l-.8-2.2L11 7l2.2-.8z"/><path d="M19 12l.5 1.5L21 14l-1.5.5L19 16l-.5-1.5L17 14l1.5-.5z"/>',
+  front: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16V6a2 2 0 0 1 2-2h10"/>',
+  trash: '<path d="M5 7h14M10 4h4M7 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h5a1.5 1.5 0 0 0 1.5-1.5L17 7"/>',
+  rotate: '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/>',
+};
+
+const stkList = () => (state.stickers = Array.isArray(state.stickers) ? state.stickers : []);
+const stkFind = (id) => stkList().find((s) => s.id === id);
+const stkEl = (id) => card.querySelector(`.stk[data-stk="${id}"]`);
+const stkScale = () => (card.getBoundingClientRect().width / (card.offsetWidth || 1)) || 1;
+// 다시 그리지 않고 저장 · 되돌리기 기록만 (끌기 · 슬라이더)
+function stkCommit() { markHistory(); clearTimeout(saveT); saveT = setTimeout(persist, 600); }
+
+function stkShadow(s) {
+  if (!s.sh || !s.sh.on) return '';
+  const x = { ...STK_SH, ...s.sh };
+  const [r, g, b] = hexRGB(x.color);
+  const a = ((x.angle - (s.rot || 0)) * Math.PI) / 180; // 회전해도 그림자는 화면 기준 방향
+  return `drop-shadow(${(Math.cos(a) * x.dist).toFixed(1)}px ${(Math.sin(a) * x.dist).toFixed(1)}px ${(x.dist * 1.2 + 3).toFixed(1)}px rgba(${r},${g},${b},${x.op}))`;
+}
+function stkPlace(el, s) {
+  Object.assign(el.style, { left: `${s.x}px`, top: `${s.y}px`, width: `${s.w}px`, transform: `rotate(${s.rot || 0}deg)`, opacity: s.op ?? 1 });
+  const im = el.querySelector('img');
+  if (!im) return;
+  im.style.filter = stkShadow(s);
+  const bd = s.bd && s.bd.on ? { ...STK_BD, ...s.bd } : null;
+  im.style.border = bd ? `${bd.w}px solid ${bd.color}` : '';
+  im.style.borderRadius = s.round ? '50%' : '';
+}
+
+/* 카드를 다시 그릴 때마다 (render 끝에서 부름) */
+function renderStickers() {
+  if (!stkReady) return; // 처음 그릴 때는 아래 준비가 끝난 뒤에
+  stkList().forEach((s) => {
+    if (!IMG[s.img]) return;
+    const el = sh('div', { class: 'stk' + (s.id === stkSel ? ' sel' : ''), 'data-stk': s.id },
+      sh('img', { src: imgURL(s.img), alt: '', draggable: 'false' }),
+      sh('span', { class: 'stk-ui stk-frame' }),
+      sh('span', { class: 'stk-ui stk-rs', title: '끌어서 크기 조절' }),
+      sh('span', { class: 'stk-ui stk-rot', title: '끌어서 회전 (Shift: 15° 단위)', html: stkIcon(STK_IC.rotate) }));
+    stkPlace(el, s);
+    el.addEventListener('pointerdown', stkDown);
+    el.addEventListener('click', (e) => e.stopPropagation());
+    card.append(el);
+  });
+  renderStickerList();
+  if (stkSel && !stkFind(stkSel)) stkSel = null;
+  requestAnimationFrame(stkBarDraw);
+}
+
+/* ---------- 끌기 · 크기 · 회전 ---------- */
+let stkDrag = null;
+function stkDown(e) {
+  const el = e.currentTarget, s = stkFind(el.dataset.stk);
+  if (!s) return;
+  e.preventDefault(); e.stopPropagation();
+  stkPopClose();
+  stkSelect(s.id);
+  const r = el.getBoundingClientRect();
+  const c = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  stkDrag = { el, s, c, k: stkScale(), resize: !!e.target.closest('.stk-rs'), rotate: !!e.target.closest('.stk-rot'),
+    a0: Math.atan2(e.clientY - c.y, e.clientX - c.x), x0: e.clientX, y0: e.clientY, o: { x: s.x, y: s.y, w: s.w, rot: s.rot || 0 }, moved: false };
+  el.setPointerCapture(e.pointerId);
+  el.addEventListener('pointermove', stkMove);
+  el.addEventListener('pointerup', stkUp);
+  el.addEventListener('pointercancel', stkUp);
+  stkBar.hidden = true;
+}
+function stkMove(e) {
+  const d = stkDrag; if (!d) return;
+  const dx = (e.clientX - d.x0) / d.k, dy = (e.clientY - d.y0) / d.k;
+  if (Math.abs(dx) + Math.abs(dy) > 2) d.moved = true;
+  if (d.rotate) {
+    let a = d.o.rot + ((Math.atan2(e.clientY - d.c.y, e.clientX - d.c.x) - d.a0) * 180) / Math.PI;
+    a = ((a + 540) % 360) - 180;
+    if (e.shiftKey) a = Math.round(a / 15) * 15;
+    else { const snap = Math.round(a / 90) * 90; if (Math.abs(a - snap) < 4) a = snap; }
+    d.s.rot = Math.round(a * 10) / 10;
+  } else if (d.resize) {
+    // 회전한 틀도 손잡이를 끈 방향만큼 커지게 (틀의 대각선 방향으로 투영)
+    const t = ((d.o.rot) * Math.PI) / 180;
+    const along = dx * Math.cos(t) + dy * Math.sin(t);
+    d.s.w = Math.max(24, Math.round(d.o.w + along));
+  } else { d.s.x = Math.round(d.o.x + dx); d.s.y = Math.round(d.o.y + dy); }
+  stkPlace(d.el, d.s);
+}
+function stkUp() {
+  const d = stkDrag; if (!d) return;
+  stkDrag = null;
+  d.el.removeEventListener('pointermove', stkMove);
+  d.el.removeEventListener('pointerup', stkUp);
+  d.el.removeEventListener('pointercancel', stkUp);
+  if (d.moved) stkCommit();
+  stkBarDraw();
+}
+function stkSelect(id) {
+  stkSel = id;
+  card.querySelectorAll('.stk').forEach((x) => x.classList.toggle('sel', x.dataset.stk === id));
+  stkBarDraw();
+}
+function stkDeselect() {
+  if (!stkSel) return;
+  stkSel = null;
+  card.querySelectorAll('.stk.sel').forEach((x) => x.classList.remove('sel'));
+  stkBar.hidden = true; stkPopClose();
+}
+
+/* ---------- 도구 막대 ---------- */
+const stkBar = sh('div', { class: 'stk-bar', hidden: true, role: 'toolbar', 'aria-label': '스티커 도구' });
+const stkPop = sh('div', { class: 'stk-pop', hidden: true });
+document.body.append(stkBar, stkPop);
+function stkBarDraw() {
+  const s = stkSel && stkFind(stkSel), el = s && stkEl(s.id);
+  if (!s || !el || stkDrag) { stkBar.hidden = true; return; }
+  const b = (ic, label, on, fn, cls = '') => sh('button', { type: 'button', class: `sb-btn${on ? ' on' : ''}${cls}`, title: label, onclick: fn }, sh('span', { html: stkIcon(STK_IC[ic]) }), sh('span', { class: 'sb-l' }, label));
+  stkBar.replaceChildren(
+    b('shadow', '그림자', s.sh && s.sh.on, (e) => stkOpen(e.currentTarget, 'shadow')),
+    b('border', '테두리', s.bd && s.bd.on, (e) => stkOpen(e.currentTarget, 'border')),
+    b('op', '투명도', (s.op ?? 1) < 1, (e) => stkOpen(e.currentTarget, 'op')),
+    b('crop', '자르기', null, () => { stkPopClose(); stkCrop(s); }),
+    b('wand', '배경 지우기', null, () => { stkPopClose(); stkBgRemove(s); }),
+    sh('i', { class: 'sb-sep' }),
+    b('front', '맨 앞으로', null, () => { const l = stkList(); const i = l.indexOf(s); if (i < l.length - 1) { l.splice(i, 1); l.push(s); schedule(); } }, ' sb-mo'),
+    b('trash', '삭제', null, () => stkDelete(s.id), ' danger sb-mo'));
+  stkBarPlace();
+}
+function stkBarPlace() {
+  const el = stkSel && stkEl(stkSel);
+  if (!el) { stkBar.hidden = true; return; }
+  stkBar.hidden = false;
+  const r = el.getBoundingClientRect(), sr = $('#stage').getBoundingClientRect();
+  const bw = stkBar.offsetWidth, bh = stkBar.offsetHeight;
+  let y = r.top - bh - 48; // 회전 손잡이 위
+  if (y < Math.max(8, sr.top + 4)) y = r.bottom + 14;
+  if (y + bh > innerHeight - 8) y = Math.max(8, innerHeight - bh - 8);
+  const x = Math.max(8, Math.min(r.left + r.width / 2 - bw / 2, innerWidth - bw - 8));
+  stkBar.style.left = `${x}px`; stkBar.style.top = `${y}px`;
+  if (!stkPop.hidden && stkPop._anchor) stkPopPlace();
+}
+$('#stage').addEventListener('scroll', () => { if (!stkBar.hidden) stkBarPlace(); }, { passive: true });
+addEventListener('resize', () => { if (!stkBar.hidden) stkBarPlace(); });
+new ResizeObserver(() => { if (!stkBar.hidden) stkBarPlace(); }).observe($('#stage'));
+
+/* 바뀐 값 바로 보이기 + 저장 */
+function stkUpd(s, patch) {
+  Object.assign(s, patch);
+  const el = stkEl(s.id); if (el) stkPlace(el, s);
+  stkCommit();
+}
+
+/* ---------- 작은 설정 창 (그림자 · 테두리 · 투명도) ---------- */
+function stkPopClose() { stkPop.hidden = true; stkPop._anchor = null; }
+function stkPopPlace() {
+  const a = stkPop._anchor; if (!a) return;
+  if (isMobile()) { stkPop.classList.add('sheet'); stkPop.style.left = stkPop.style.top = ''; return; }
+  stkPop.classList.remove('sheet');
+  const r = a.getBoundingClientRect(), pw = stkPop.offsetWidth, ph = stkPop.offsetHeight;
+  let y = r.bottom + 8; if (y + ph > innerHeight - 10) y = Math.max(10, r.top - ph - 8);
+  stkPop.style.left = `${Math.max(10, Math.min(r.left + r.width / 2 - pw / 2, innerWidth - pw - 10))}px`;
+  stkPop.style.top = `${y}px`;
+}
+function stkSlider(label, min, max, step, unit, val, onInput) {
+  const out = sh('output', {}, `${val}${unit}`);
+  const sl = sh('input', { type: 'range', class: 'slider', min, max, step, value: val, 'aria-label': label });
+  const pct = (v) => `${((v - min) / (max - min)) * 100}%`;
+  sl.style.setProperty('--p', pct(val));
+  sl.addEventListener('input', () => { out.textContent = `${sl.value}${unit}`; sl.style.setProperty('--p', pct(sl.value)); onInput(+sl.value); });
+  return [sh('div', { class: 'sp-row' }, sh('span', {}, label), out), sl];
+}
+function stkColors(list, cur, onPick) {
+  const row = sh('div', { class: 'sp-colors' });
+  list.forEach((c) => {
+    const b = sh('button', { type: 'button', class: 'sp-dot' + (c.toLowerCase() === String(cur).toLowerCase() ? ' on' : ''), title: c, 'aria-label': c, onclick: () => onPick(c, true) });
+    b.style.background = c; row.append(b);
+  });
+  const nat = sh('input', { type: 'color', class: 'sp-pick', value: cur, title: '직접 고르기', 'aria-label': '색 직접 고르기' });
+  nat.addEventListener('input', () => onPick(nat.value, false));
+  row.append(nat);
+  return row;
+}
+function stkOpen(anchor, kind) {
+  const s = stkSel && stkFind(stkSel); if (!s) return;
+  if (!stkPop.hidden && stkPop._kind === kind) { stkPopClose(); return; }
+  const draw = () => {
+    const body = [];
+    if (kind === 'shadow' || kind === 'border') {
+      const key = kind === 'shadow' ? 'sh' : 'bd', DEF = kind === 'shadow' ? STK_SH : STK_BD;
+      const v = { ...DEF, ...(s[key] || {}) };
+      const sw = sh('input', { type: 'checkbox', class: 'switch', role: 'switch', 'aria-label': kind === 'shadow' ? '그림자' : '테두리' });
+      sw.checked = v.on;
+      sw.addEventListener('change', () => { stkUpd(s, { [key]: { ...v, on: sw.checked } }); draw(); stkBarDraw(); });
+      body.push(sh('label', { class: 'sp-row sp-head' }, sh('b', {}, kind === 'shadow' ? '그림자' : '테두리'), sw));
+      if (v.on) {
+        body.push(sh('div', { class: 'sp-sub' }, '색'), stkColors(kind === 'shadow' ? STK_SH_COLORS : STK_BD_COLORS, v.color, (c, redraw) => { stkUpd(s, { [key]: { ...(s[key] || v), on: true, color: c } }); if (redraw) draw(); }));
+        if (kind === 'shadow') {
+          body.push(...stkSlider('각도', 0, 360, 1, '°', v.angle, (n) => stkUpd(s, { sh: { ...s.sh, angle: n } })));
+          body.push(...stkSlider('불투명도', 0, 100, 1, '%', Math.round(v.op * 100), (n) => stkUpd(s, { sh: { ...s.sh, op: n / 100 } })));
+          body.push(...stkSlider('거리', 0, 40, 1, 'px', v.dist, (n) => stkUpd(s, { sh: { ...s.sh, dist: n } })));
+        } else body.push(...stkSlider('두께', 1, 24, 1, 'px', v.w, (n) => stkUpd(s, { bd: { ...s.bd, w: n } })));
+      }
+    } else {
+      body.push(sh('div', { class: 'sp-row sp-head' }, sh('b', {}, '투명도')));
+      body.push(...stkSlider('보이는 정도', 10, 100, 1, '%', Math.round((s.op ?? 1) * 100), (n) => { stkUpd(s, { op: n / 100 }); stkBar.querySelectorAll('.sb-btn')[2]?.classList.toggle('on', n < 100); }));
+    }
+    body.push(sh('div', { class: 'sp-foot' }, sh('button', { type: 'button', class: 'btn btn-primary btn-sm', onclick: stkPopClose }, '완료')));
+    stkPop.replaceChildren(...body);
+    stkPopPlace();
+  };
+  stkPop._anchor = anchor; stkPop._kind = kind;
+  stkPop.hidden = false;
+  draw();
+}
+
+/* ---------- 넣기 · 지우기 ---------- */
+async function addStickers(files) {
+  const imgs = [...files].filter((f) => f.type.startsWith('image/')).slice(0, 10);
+  if (!imgs.length) return;
+  const { W, H } = dims();
+  let last = null;
+  for (const [i, f] of imgs.entries()) {
+    try {
+      const id = await addImage(f, 1400);
+      const w = Math.round(Math.min(W, H) * 0.32);
+      last = { id: uid(), img: id, x: Math.round(W / 2 - w / 2 + i * 24), y: Math.round(H / 2 - w / 2 + i * 24), w, rot: 0, op: 1, sh: null, bd: null, round: false };
+      stkList().push(last);
+    } catch (e) { toast('이미지를 읽지 못했어요'); }
+  }
+  if (!last) return;
+  stkSel = last.id;
+  schedule();
+  if (isMobile()) app.classList.remove('sheet-open');
+  toast('스티커를 올렸어요 · 미리보기에서 끌어서 옮겨요');
+}
+function stkDelete(id) {
+  state.stickers = stkList().filter((s) => s.id !== id);
+  if (stkSel === id) { stkSel = null; stkBar.hidden = true; stkPopClose(); }
+  schedule();
+  toast('스티커를 지웠어요 · 되돌리기로 살릴 수 있어요');
+}
+const stkFile = sh('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true });
+document.body.append(stkFile);
+stkFile.addEventListener('change', () => { const fs = [...stkFile.files]; stkFile.value = ''; if (fs.length) addStickers(fs); });
+
+/* 꾸미기 탭의 목록 */
+function renderStickerList() {
+  const box = document.getElementById('stk-list');
+  if (!box) return;
+  const l = stkList();
+  box.replaceChildren(...(l.length ? l.map((s, i) => sh('div', { class: 'row stk-row' + (s.id === stkSel ? ' on' : '') },
+    sh('button', { type: 'button', class: 'stk-thumb', title: '미리보기에서 고르기', onclick: () => { stkSelect(s.id); if (isMobile()) app.classList.remove('sheet-open'); } }, sh('img', { src: imgURL(s.img), alt: '' })),
+    sh('span', { class: 'row-label' }, `스티커 ${i + 1}`),
+    sh('button', { type: 'button', class: 'icon-btn sm', title: '삭제', 'aria-label': `스티커 ${i + 1} 삭제`, html: stkIcon(STK_IC.trash), onclick: () => stkDelete(s.id) })))
+    : [sh('div', { class: 'row stk-empty' }, sh('span', { class: 'row-label' }, '아직 스티커가 없어요', sh('small', {}, '사진을 올려서 카드 위 아무 데나 붙여 보세요')))]));
+}
+document.addEventListener('click', (e) => { if (e.target.closest('[data-act="stk-add"]')) stkFile.click(); });
+
+/* 미리보기 밖을 누르면 선택 해제 · Delete 키로 지우기 */
+document.addEventListener('pointerdown', (e) => {
+  if (!stkSel) return;
+  if (e.target.closest('.stk, .stk-bar, .stk-pop, .stk-modal, #stk-list')) return;
+  stkDeselect();
+}, true);
+document.addEventListener('keydown', (e) => {
+  if (!stkSel || (e.target.closest && e.target.closest('input, textarea, [contenteditable]'))) return;
+  if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); stkDelete(stkSel); }
+  if (e.key === 'Escape') stkDeselect();
+});
+
+/* ---------- 큰 창 (자르기 · 배경 지우기) ---------- */
+function stkModal(title, body, onOk, okLabel = '적용') {
+  const close = () => wrap.remove();
+  const wrap = sh('div', { class: 'stk-modal', onclick: (e) => { if (e.target === wrap) close(); } },
+    sh('div', { class: 'stk-mbox', role: 'dialog', 'aria-label': title },
+      sh('div', { class: 'stk-mhead' }, sh('b', {}, title)),
+      body,
+      sh('div', { class: 'stk-mfoot' },
+        sh('button', { type: 'button', class: 'btn btn-soft btn-sm', onclick: close }, '취소'),
+        sh('button', { type: 'button', class: 'btn btn-primary btn-sm', onclick: () => { if (onOk() !== false) close(); } }, okLabel))));
+  document.body.append(wrap);
+  return wrap;
+}
+const stkLoad = (src) => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; });
+function stkReplace(s, dataURL, kw = 1) {
+  const nid = uid();
+  IMG[nid] = dataURL;
+  s.img = nid;
+  if (kw !== 1) s.w = Math.max(24, Math.round(s.w * kw));
+  schedule();
+}
+
+/* 자르기: 자유 · 정사각형 · 원 · 틀을 끌어 옮기고 모서리로 크기 */
+async function stkCrop(s) {
+  let im; try { im = await stkLoad(IMG[s.img]); } catch (e) { toast('이미지를 불러오지 못했어요'); return; }
+  const iw = im.naturalWidth, ih = im.naturalHeight;
+  const maxW = Math.min(560, innerWidth - 64), maxH = Math.min(420, innerHeight - 260);
+  const k = Math.min(maxW / iw, maxH / ih, 1);
+  const vw = Math.round(iw * k), vh = Math.round(ih * k);
+  let shape = s.round ? 'circle' : 'free';
+  let fr = { x: vw * 0.08, y: vh * 0.08, w: vw * 0.84, h: vh * 0.84 };
+  const frame = sh('div', { class: 'stk-cframe' }, ...['nw', 'ne', 'sw', 'se'].map((d) => sh('i', { class: `stk-ch ch-${d}`, 'data-d': d })));
+  const view = sh('div', { class: 'stk-cview', style: `width:${vw}px;height:${vh}px` }, sh('img', { src: IMG[s.img], alt: '', draggable: 'false' }), frame);
+  const square = () => { const m = Math.min(fr.w, fr.h); fr = { x: fr.x + (fr.w - m) / 2, y: fr.y + (fr.h - m) / 2, w: m, h: m }; };
+  const paint = () => {
+    fr.w = Math.max(20, Math.min(fr.w, vw)); fr.h = Math.max(20, Math.min(fr.h, vh));
+    fr.x = Math.max(0, Math.min(fr.x, vw - fr.w)); fr.y = Math.max(0, Math.min(fr.y, vh - fr.h));
+    Object.assign(frame.style, { left: `${fr.x}px`, top: `${fr.y}px`, width: `${fr.w}px`, height: `${fr.h}px` });
+    frame.classList.toggle('round', shape === 'circle');
+  };
+  const seg = sh('div', { class: 'seg stk-cseg' }, ...[['free', '자유'], ['square', '정사각형'], ['circle', '원']].map(([v, l]) => sh('button', { type: 'button', 'data-v': v, class: v === shape ? 'on' : '', onclick: (e) => {
+    shape = v; seg.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === e.currentTarget));
+    if (v !== 'free') square(); paint();
+  } }, l)));
+  let d = null;
+  view.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); view.setPointerCapture(e.pointerId);
+    const hd = e.target.closest('.stk-ch');
+    d = { mode: hd ? hd.dataset.d : (e.target.closest('.stk-cframe') ? 'move' : null), x0: e.clientX, y0: e.clientY, o: { ...fr } };
+    if (!d.mode) d = null;
+  });
+  view.addEventListener('pointermove', (e) => {
+    if (!d) return;
+    const dx = e.clientX - d.x0, dy = e.clientY - d.y0, o = d.o;
+    if (d.mode === 'move') { fr.x = o.x + dx; fr.y = o.y + dy; paint(); return; }
+    let l = o.x, t = o.y, r = o.x + o.w, b = o.y + o.h;
+    if (d.mode.includes('w')) l = Math.min(r - 20, Math.max(0, o.x + dx));
+    if (d.mode.includes('e')) r = Math.max(l + 20, Math.min(vw, o.x + o.w + dx));
+    if (d.mode.includes('n')) t = Math.min(b - 20, Math.max(0, o.y + dy));
+    if (d.mode.includes('s')) b = Math.max(t + 20, Math.min(vh, o.y + o.h + dy));
+    if (shape !== 'free') {
+      const m = Math.min(r - l, b - t);
+      if (d.mode.includes('w')) l = r - m; else r = l + m;
+      if (d.mode.includes('n')) t = b - m; else b = t + m;
+    }
+    fr = { x: l, y: t, w: r - l, h: b - t }; paint();
+  });
+  const end = () => { d = null; };
+  view.addEventListener('pointerup', end); view.addEventListener('pointercancel', end);
+  if (shape !== 'free') square();
+  stkModal('자르기', sh('div', { class: 'stk-mbody' }, seg, sh('div', { class: 'stk-cstage' }, view), sh('p', { class: 'stk-tip' }, '틀을 끌어서 옮기고, 모서리를 끌어서 크기를 맞춰요.')), () => {
+    const sx = fr.x / k, sy = fr.y / k, sw = fr.w / k, sh2 = fr.h / k;
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(sw)); c.height = Math.max(1, Math.round(sh2));
+    c.getContext('2d').drawImage(im, sx, sy, sw, sh2, 0, 0, c.width, c.height);
+    const png = /^data:image\/(png|webp|gif)/.test(IMG[s.img]);
+    const url = png ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.92);
+    s.round = shape === 'circle';
+    stkReplace(s, url, sw / iw);
+  });
+  paint();
+}
+
+/* 배경 지우기: 가장자리와 이어진 단색 바탕을 투명하게 (미리보기를 누르면 그 색을 지울 색으로) */
+async function stkBgRemove(s) {
+  let img; try { img = await stkLoad(IMG[s.img]); } catch (e) { toast('이미지를 불러오지 못했어요'); return; }
+  const MAX = 1400;
+  const k = Math.min(1, MAX / Math.max(img.naturalWidth, img.naturalHeight));
+  const W = Math.max(1, Math.round(img.naturalWidth * k)), H = Math.max(1, Math.round(img.naturalHeight * k));
+  const base = document.createElement('canvas'); base.width = W; base.height = H;
+  const bctx = base.getContext('2d', { willReadFrequently: true });
+  bctx.drawImage(img, 0, 0, W, H);
+  const px = bctx.getImageData(0, 0, W, H).data;
+  const count = new Map();
+  const edge = (x, y) => { const i = (y * W + x) * 4; if (px[i + 3] < 20) return; const q = ((px[i] >> 3) << 10) | ((px[i + 1] >> 3) << 5) | (px[i + 2] >> 3); count.set(q, (count.get(q) || 0) + 1); };
+  for (let x = 0; x < W; x++) { edge(x, 0); edge(x, H - 1); }
+  for (let y = 0; y < H; y++) { edge(0, y); edge(W - 1, y); }
+  let best = 0, bq = 0;
+  count.forEach((n, q) => { if (n > best) { best = n; bq = q; } });
+  let bg = [((bq >> 10) & 31) * 8 + 4, ((bq >> 5) & 31) * 8 + 4, (bq & 31) * 8 + 4];
+  const opt = { tol: 18, all: false };
+  const view = document.createElement('canvas');
+  const vk = Math.min(1, Math.min(420, innerWidth - 80) / Math.max(W, H));
+  view.width = Math.round(W * vk); view.height = Math.round(H * vk);
+  view.className = 'stk-bgview'; view.title = '눌러서 지울 바탕색 고르기';
+  const swatch = sh('span', { class: 'stk-bgsw' });
+  let result = null;
+  const run = () => {
+    const tol = opt.tol * 4.41, n = W * H;
+    const dist = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const j = i * 4; dist[i] = px[j + 3] < 10 ? 0 : Math.hypot(px[j] - bg[0], px[j + 1] - bg[1], px[j + 2] - bg[2]); }
+    const gone = new Uint8Array(n);
+    if (opt.all) { for (let i = 0; i < n; i++) if (dist[i] <= tol) gone[i] = 1; }
+    else {
+      const st = [];
+      const seed = (i) => { if (!gone[i] && dist[i] <= tol) { gone[i] = 1; st.push(i); } };
+      for (let x = 0; x < W; x++) { seed(x); seed((H - 1) * W + x); }
+      for (let y = 0; y < H; y++) { seed(y * W); seed(y * W + W - 1); }
+      while (st.length) { const i = st.pop(), x = i % W; if (x > 0) seed(i - 1); if (x < W - 1) seed(i + 1); if (i >= W) seed(i - W); if (i < n - W) seed(i + W); }
+    }
+    const out = new ImageData(new Uint8ClampedArray(px), W, H), dd = out.data;
+    const soft = Math.max(6, tol * 0.8);
+    let left = 0;
+    for (let i = 0; i < n; i++) {
+      const j = i * 4;
+      if (gone[i]) { dd[j + 3] = 0; continue; }
+      const x = i % W;
+      const nb = (x > 0 && gone[i - 1]) || (x < W - 1 && gone[i + 1]) || (i >= W && gone[i - W]) || (i < n - W && gone[i + W]);
+      if (nb && dist[i] < tol + soft) dd[j + 3] = Math.round(dd[j + 3] * Math.min(1, (dist[i] - tol) / soft + 0.15));
+      if (dd[j + 3] > 12) left++;
+    }
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    c.getContext('2d').putImageData(out, 0, 0);
+    result = { canvas: c, empty: left === 0 };
+    const v = view.getContext('2d');
+    v.clearRect(0, 0, view.width, view.height);
+    v.drawImage(c, 0, 0, view.width, view.height);
+    swatch.style.background = `rgb(${bg.join(',')})`;
+  };
+  let raf2 = 0;
+  const later = () => { cancelAnimationFrame(raf2); raf2 = requestAnimationFrame(run); };
+  view.addEventListener('click', (e) => {
+    const r = view.getBoundingClientRect();
+    const x = Math.min(W - 1, Math.max(0, Math.round(((e.clientX - r.left) / r.width) * W)));
+    const y = Math.min(H - 1, Math.max(0, Math.round(((e.clientY - r.top) / r.height) * H)));
+    const j = (y * W + x) * 4; bg = [px[j], px[j + 1], px[j + 2]]; later();
+  });
+  const allSw = sh('input', { type: 'checkbox', class: 'switch', role: 'switch', 'aria-label': '선택한 색 모두 지우기' });
+  allSw.addEventListener('change', () => { opt.all = allSw.checked; later(); });
+  stkModal('배경 지우기', sh('div', { class: 'stk-mbody' },
+    sh('div', { class: 'stk-bgstage' }, view),
+    sh('p', { class: 'stk-tip' }, '단색 배경에 잘 맞아요. 지울 색이 다르면 미리보기에서 그 색을 눌러요.'),
+    sh('div', { class: 'sp-row' }, sh('span', {}, '지울 바탕색'), swatch),
+    ...stkSlider('허용 범위', 1, 60, 1, '', opt.tol, (n) => { opt.tol = n; later(); }),
+    sh('label', { class: 'sp-row sp-allrow' }, sh('span', {}, '선택한 색 모두 지우기', sh('small', {}, '켜면 그림 안쪽에 있는 같은 색까지 지워요')), allSw)), () => {
+    if (!result) return false;
+    if (result.empty) { toast('이미지가 전부 지워져요. 허용 범위를 줄여 주세요'); return false; }
+    const webp = result.canvas.toDataURL('image/webp', 0.92);
+    s.round = false;
+    stkReplace(s, webp.startsWith('data:image/webp') ? webp : result.canvas.toDataURL('image/png'));
+    toast('배경을 지웠어요');
+  });
+  run();
+}
+
+
+stkReady = true;
+render();
 })();
