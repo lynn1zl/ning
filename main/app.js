@@ -18,6 +18,7 @@ const ICONS = {
   x: '<path d="M6 6l12 12M18 6 6 18"/>',
   sticker: '<path d="M15.5 20H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v8.5z"/><path d="M20 15.5h-3a1.5 1.5 0 0 0-1.5 1.5v3"/>',
   trash: '<path d="M5 7h14M10 4h4M7 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h5a1.5 1.5 0 0 0 1.5-1.5L17 7"/>',
+  grip: '<circle cx="9" cy="6" r="1.3" fill="currentColor"/><circle cx="15" cy="6" r="1.3" fill="currentColor"/><circle cx="9" cy="12" r="1.3" fill="currentColor"/><circle cx="15" cy="12" r="1.3" fill="currentColor"/><circle cx="9" cy="18" r="1.3" fill="currentColor"/><circle cx="15" cy="18" r="1.3" fill="currentColor"/>',
   up: '<path d="m6 15 6-6 6 6"/>',
   down: '<path d="m6 9 6 6 6-6"/>',
   link: '<path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/>',
@@ -86,7 +87,7 @@ function defaults() {
       { id: 'dream', type: 'dream', title: '드림 성향', on: true, wide: false, showAll: true, opts: { ONLY: false, OPEN: false, CBC: false }, note: '' },
       { id: 'ng', type: 'text', title: 'NG', on: true, wide: false, body: '' },
     ],
-    gallery: { on: true, title: '', pos: 'auto', share: 46, arrange: 'feature', caption: 'over', capColor: '#000000', capAlpha: 58, items: [blankItem(), blankItem()] },
+    gallery: { on: true, title: '', pos: 'auto', share: 46, arrange: 'feature', shape: 'auto', caption: 'over', capColor: '#000000', capAlpha: 58, items: [blankItem(), blankItem()] },
     text: { head: 'Pretendard', body: 'Pretendard', scale: 100, lh: 1.6, ls: 0, align: 'left', keepAll: true, titleStyle: 'plain', autofit: true, radius: 16 },
     skin: { type: 'white', accent: '#3182f6', wall: 'mist', winTone: 'light', gt: 'light', glass: 'aurora', glassColor: '#dbe7fb', pattern: 'dots', patBg: '#e8f3ff', patFg: '#c4dcfc', patSize: 36, image: null, imgFit: 'cover', dimTone: 'dark', dim: 20, panelTone: 'light', panelAlpha: 92 },
     layout: { ratio: '32', w: 3, h: 2 },
@@ -315,6 +316,48 @@ function sectionHTML(s, side) {
    - 대표 강조: 홀수일 때 첫 칸이 2×2, 나머지는 1×1 → 작은 칸은 모두 같은 비율, 큰 칸은 정확히 2배
    칸 수는 한 칸이 캐릭터 그림에 맞는 3:4에 가장 가깝게 되도록 고름 */
 const CELL_AR = 3 / 4;
+// 대표 강조(홀수): 큰 칸 자리별 배치 (a가 큰 칸)
+const FEATURE_AREAS = {
+  3: { left: ['a a b', 'a a c'], right: ['b a a', 'c a a'], top: ['a a', 'a a', 'b c'], bottom: ['b c', 'a a', 'a a'] },
+  5: { left: ['a a b c', 'a a d e'], right: ['b c a a', 'd e a a'], top: ['a a', 'a a', 'b c', 'd e'], bottom: ['b c', 'd e', 'a a', 'a a'] },
+};
+// 지금 개수 · 배치에서 고를 수 있는 모양들 [값, 이름, 미리보기 칸들]
+function shapeOptions() {
+  const g = state.gallery, n = g.items.length;
+  const out = [['auto', '자동', null]];
+  if (n < 2) return out;
+  if (g.arrange !== 'even' && n % 2 === 1) {
+    [['top', '큰 칸 위'], ['left', '큰 칸 왼쪽'], ['right', '큰 칸 오른쪽'], ['bottom', '큰 칸 아래']].forEach(([v, l]) => out.push([v, l, { areas: FEATURE_AREAS[n][v] }]));
+  } else {
+    for (let c = 1; c <= n; c++) {
+      const rows = Math.ceil(n / c);
+      if (Math.ceil(n / rows) !== c && c !== n) continue;
+      out.push([String(c), c === 1 ? '세로 한 줄' : c === n ? '가로 한 줄' : `한 줄에 ${c}개`, { cols: c }]);
+    }
+  }
+  return out;
+}
+function shapePreview(o) {
+  const n = state.gallery.items.length;
+  if (!o) return `<span class="gs-pv gs-auto">A</span>`;
+  if (o.areas) {
+    const cols = o.areas[0].split(' ').length, rows = o.areas.length;
+    return `<span class="gs-pv" style="grid-template-areas:${o.areas.map((x) => `'${x}'`).join(' ')};grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},1fr)">${'abcde'.slice(0, n).split('').map((a, i) => `<i style="grid-area:${a}">${i + 1}</i>`).join('')}</span>`;
+  }
+  const c = o.cols, rows = Math.ceil(n / c);
+  return `<span class="gs-pv" style="grid-template-columns:repeat(${c * 2},1fr);grid-template-rows:repeat(${rows},1fr)">${Array.from({ length: n }, (_, i) => {
+    const r = Math.floor(i / c), inRow = r === rows - 1 ? n - r * c : c, k = i - r * c;
+    return `<i style="grid-column:${c - inRow + 1 + k * 2} / span 2;grid-row:${r + 1}">${i + 1}</i>`;
+  }).join('')}</span>`;
+}
+function renderShapes() {
+  const box = document.getElementById('g-shapes'); if (!box) return;
+  const opts = shapeOptions();
+  let cur = state.gallery.shape;
+  if (!opts.some(([v]) => v === cur)) cur = 'auto';
+  const html = opts.map(([v, l, o]) => `<button type="button" class="tile gs-tile${v === cur ? ' on' : ''}" data-act="g-shape" data-v="${v}" title="${l}">${shapePreview(o)}<span>${l}</span></button>`).join('');
+  if (box.innerHTML !== html) box.innerHTML = html;
+}
 const arCost = (ar) => Math.abs(Math.log(ar / CELL_AR));
 function applyGrid(grid) {
   const kids = [...grid.children], n = kids.length; if (!n) return;
@@ -324,10 +367,11 @@ function applyGrid(grid) {
     // 대표 강조: 3개 → 3×2 또는 2×3, 5개 → 4×2 또는 2×4 중 칸 비율이 더 나은 쪽
     const across = { 3: [3, 2], 5: [4, 2] }[n];
     const opts = [{ cols: across[0], rows: across[1], tall: false }, { cols: across[1], rows: across[0], tall: true }];
-    const best = opts.sort((a, b) => arCost((W / a.cols) / (H / a.rows)) - arCost((W / b.cols) / (H / b.rows)))[0];
-    let areas;
-    if (!best.tall) areas = n === 3 ? ['a a b', 'a a c'] : ['a a b c', 'a a d e'];
-    else areas = n === 3 ? ['a a', 'a a', 'b c'] : ['a a', 'a a', 'b c', 'd e'];
+    const shp = state.gallery.shape;
+    let side = ['top', 'left', 'right', 'bottom'].includes(shp) ? shp : null;
+    if (!side) side = [...opts].sort((a, b) => arCost((W / a.cols) / (H / a.rows)) - arCost((W / b.cols) / (H / b.rows)))[0].tall ? 'top' : 'left';
+    const best = opts.find((o) => o.tall === (side === 'top' || side === 'bottom'));
+    const areas = FEATURE_AREAS[n][side];
     grid.style.gridTemplateAreas = areas.map((x) => `"${x}"`).join(' ');
     grid.style.gridTemplateColumns = `repeat(${best.cols}, minmax(0, 1fr))`;
     grid.style.gridTemplateRows = `repeat(${best.rows}, minmax(0, 1fr))`;
@@ -337,7 +381,9 @@ function applyGrid(grid) {
   // 균등: 열 수를 1 ~ n 중에서 고르고, 반 칸 단위(2배 열)로 마지막 줄을 가운데 정렬
   // 줄 수를 먼저 정하고 한 줄에 고르게 나눔 (5개면 3 + 2, 4 + 1처럼 한 칸만 남지 않게)
   let cols = n, cost = Infinity;
-  for (let r = 1; r <= n; r++) {
+  const fixed = +state.gallery.shape;
+  if (fixed >= 1 && fixed <= n) { cols = fixed; cost = -1; }
+  for (let r = 1; r <= n && cost >= 0; r++) {
     const c = Math.ceil(n / r);
     if (Math.ceil(n / c) !== r) continue;
     const k = arCost((W / c) / (H / r)) + (n % c ? .08 : 0); // 줄이 꽉 차면 조금 더 선호
@@ -418,7 +464,7 @@ function render() {
     const pill = credit && !credInCap ? `<span class="cr pill">${credit}</span>` : '';
     const u = imgURL(it.img);
     const im = u ? `<div class="im" data-img="g${j}">${picHTML(u, it.x, it.y, it.z)}${pill}</div>` : `<div class="empty" data-pick="g${j}"><span class="ph-hint">${PIC}</span></div>`;
-    return `<div class="gi" data-drop="g${j}">${im}${cap}</div>`;
+    return `<div class="gi" data-drop="g${j}">${im}${cap}${g.items.length > 1 ? `<span class="g-grip stk-ui" data-grip="${j}" title="끌어서 다른 칸과 자리 바꾸기">${icon('grip')}</span>` : ''}</div>`;
   }).join('')}</div></div>`;
 
   let layStyle, inner;
@@ -445,7 +491,7 @@ function render() {
       const edge = `<span>${handle ? '@' + esc(handle).toUpperCase() : 'PROFILE'}</span><span>▸ 01</span><span>▸ 01A</span><span>${today}</span>`;
       html += `<div class="strip" style="top:0;height:${sh}px;background:${holes.replace(/"/g, '&quot;')} 0 0/${step}px ${sh}px repeat-x"></div><div class="strip" style="bottom:0;height:${sh}px;background:${holes.replace(/"/g, '&quot;')} 0 0/${step}px ${sh}px repeat-x"></div><div class="edge" style="top:${sh}px">${edge}</div><div class="edge" style="bottom:${sh}px">${edge}</div>`;
       html += `<div class="content" style="left:${pad}px;right:${pad}px;top:${Math.round(sh + pad * .75)}px;bottom:${Math.round(sh + pad * .75)}px">${lay}</div>`;
-      card.innerHTML = html; if (typeof renderStickers === 'function') renderStickers(); layoutPass(); fit(); return;
+      card.innerHTML = html; if (typeof renderStickers === 'function') renderStickers(); renderShapes(); layoutPass(); fit(); return;
     }
     if (state.skin.type === 'note') { const mg = Math.round(k * .035); html += `<div class="punch" style="left:${Math.round(mg * .45)}px"></div>`; }
     if (state.skin.type === 'grid') html += [[pad, pad], [W - pad, pad], [pad, H - pad], [W - pad, H - pad]].map(([x, y]) => `<i class="cm" style="left:${x}px;top:${y}px"></i>`).join('');
@@ -453,6 +499,7 @@ function render() {
   }
   card.innerHTML = html;
   if (typeof renderStickers === 'function') renderStickers();
+  renderShapes(); gswapPaint();
   layoutPass();
   fit();
 }
@@ -553,7 +600,7 @@ const PANES = [
   { id: 'chars', icon: 'image', label: '갤러리', html: () => `${UI.head('갤러리', '1개부터 6개까지, 개수에 맞춰 그리드가 알아서 배치돼요.')}
     <div class="section-title"><span id="g-count"></span></div><div class="section" id="g-list"></div>
     <p class="footnote">사진은 칸에 끌어다 놓거나, 여러 장을 한 번에 고르거나, 링크로 넣어도 돼요. 이미지 주소를 복사해 <b>Ctrl/⌘ + V</b>로 붙여넣어도 돼요. 미리보기에서 사진을 끌면 위치가, 휠을 굴리면 확대가 바뀌어요. 커미션 출처는 이미지 오른쪽 아래에 작게 들어가요.</p>
-    ${UI.sec('배치', UI.seg('홀수일 때', 'gallery.arrange', [['feature', '대표 강조'], ['even', '균등']]), '대표 강조: 첫 칸이 다른 칸의 2배 크기예요. 순서 화살표로 대표를 정해요. 균등: 모든 칸이 같은 크기이고 마지막 줄은 가운데로 모여요. 칸 비율은 사진이 3:4에 가깝게 자동으로 맞춰요.')}
+    ${UI.sec('배치', UI.seg('홀수일 때', 'gallery.arrange', [['feature', '대표 강조'], ['even', '균등']]) + `<div class="row stack"><span class="row-label">배치 모양</span><div class="tiles gs-tiles" id="g-shapes"></div></div>`, '대표 강조: 1번 칸이 다른 칸의 2배 크기예요. 균등: 모든 칸이 같은 크기예요. ‘자동’은 판형과 갤러리 크기에 맞춰 알아서 골라요. 미리보기에서 사진 칸 모서리의 ⠿ 손잡이를 끌어 다른 칸에 놓으면 자리가 바뀌어요.')}
     ${UI.sec('이름표', UI.seg('표시', 'gallery.caption', [['over', '이미지 위'], ['below', '이미지 아래'], ['none', '숨김']]) + `<div id="cap-opts">${UI.color('그라데이션 색', 'gallery.capColor')}${UI.slider('그라데이션 불투명도', 'gallery.capAlpha', 0, 100, 1, '%')}</div>`, '그라데이션은 ‘이미지 위’일 때 이름 뒤에 깔려요. 밝은 색을 고르면 글자가 어두워져요.')}` },
   { id: 'text', icon: 'type', label: '텍스트', html: () => `${UI.head('텍스트', '글꼴과 조판을 정해요.')}
     ${UI.sec('글꼴', UI.font('제목 · 이름', 'text.head', '닉네임, 메뉴 제목, 캐릭터 이름') + UI.font('본문', 'text.body', '소개 글, 태그, 계정 요약'))}
@@ -609,6 +656,55 @@ function syncImgInputs(t) {
   [k.x, k.y, k.z].forEach((f) => { const el = $(`#panel [data-k="${k.base}${f}"]`); if (el) syncControl(el); });
   if (t !== 'photo') { const th = $$('#g-list .gthumb')[+t.slice(1)]; if (th) th.style.backgroundPosition = `${k.o.x}% ${k.o.y}%`; }
 }
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-act="g-shape"]'); if (!b) return;
+  state.gallery.shape = b.dataset.v; schedule();
+});
+/* 갤러리 칸 자리 바꾸기: ⠿ 손잡이를 끌어 다른 칸 위에 놓기 */
+var gswap = null; // var: 처음 그릴 때(이 줄보다 먼저)도 읽을 수 있게
+function gswapPaint() {
+  if (!gswap) return;
+  $$('.gi', card).forEach((x, i) => { x.classList.toggle('swap-from', i === gswap.from); x.classList.toggle('swap-to', i === gswap.to && gswap.to !== gswap.from); });
+}
+card.addEventListener('pointerdown', (e) => {
+  const gp = e.target.closest('.g-grip'); if (!gp) return;
+  e.preventDefault(); e.stopPropagation();
+  const from = +gp.dataset.grip, cell = gp.closest('.gi');
+  const it0 = state.gallery.items[from], u0 = imgURL(it0.img);
+  const ghost = document.createElement('div');
+  ghost.className = 'g-ghost';
+  ghost.innerHTML = `<b>${from + 1}</b>${esc(it0.name || '')}`;
+  if (u0) ghost.style.backgroundImage = `url("${u0}")`;
+  Object.assign(ghost.style, { left: `${e.clientX}px`, top: `${e.clientY}px` });
+  document.body.append(ghost);
+  cell.classList.add('swap-from');
+  gswap = { from, ghost, to: null };
+}, true);
+card.addEventListener('click', (e) => { if (e.target.closest('.g-grip')) e.stopPropagation(); }, true);
+addEventListener('pointermove', (e) => {
+  if (!gswap) return;
+  gswap.ghost.style.left = `${e.clientX}px`; gswap.ghost.style.top = `${e.clientY}px`;
+  const under = document.elementFromPoint(e.clientX, e.clientY);
+  const tgt = under && under.closest && under.closest('#card .gi');
+  const cells = $$('.gi', card);
+  const to = tgt ? cells.indexOf(tgt) : null;
+  gswap.to = to;
+  gswapPaint();
+});
+const gswapEnd = () => {
+  if (!gswap) return;
+  const { from, to, ghost } = gswap; gswap = null;
+  ghost.remove();
+  $$('.gi', card).forEach((x) => x.classList.remove('swap-from', 'swap-to'));
+  if (to == null || to < 0 || to === from) return;
+  const it = state.gallery.items;
+  [it[from], it[to]] = [it[to], it[from]];
+  renderGallery(); schedule();
+  toast(`${from + 1}번과 ${to + 1}번 자리를 바꿨어요`);
+};
+addEventListener('pointerup', gswapEnd);
+addEventListener('pointercancel', gswapEnd);
+
 let drag = null, dragged = false;
 card.addEventListener('pointerdown', (e) => {
   const el = e.target.closest('[data-img]'); if (!el || e.button !== 0) return;
