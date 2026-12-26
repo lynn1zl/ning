@@ -351,6 +351,9 @@ function shapePreview(o) {
   }).join('')}</span>`;
 }
 function renderShapes() {
+  // ‘홀수일 때’ 설정은 칸 수가 홀수(3 · 5)일 때만
+  const ar = document.getElementById('g-arrange-row'), gn = state.gallery.items.length;
+  if (ar) ar.hidden = !(gn > 1 && gn % 2 === 1);
   const box = document.getElementById('g-shapes'); if (!box) return;
   const opts = shapeOptions();
   let cur = state.gallery.shape;
@@ -600,7 +603,7 @@ const PANES = [
   { id: 'chars', icon: 'image', label: '갤러리', html: () => `${UI.head('갤러리', '1개부터 6개까지, 개수에 맞춰 그리드가 알아서 배치돼요.')}
     <div class="section-title"><span id="g-count"></span></div><div class="section" id="g-list"></div>
     
-    ${UI.sec('배치', UI.seg('홀수일 때', 'gallery.arrange', [['feature', '대표 강조'], ['even', '균등']]) + `<div class="row stack"><span class="row-label">배치 모양</span><div class="tiles gs-tiles" id="g-shapes"></div></div>`, '대표 강조: 1번 칸이 다른 칸의 2배 크기예요. 균등: 모든 칸이 같은 크기예요. ‘자동’은 판형과 갤러리 크기에 맞춰 알아서 골라요. 미리보기에서 사진 칸 모서리의 ⠿ 손잡이를 끌어 다른 칸에 놓으면 자리가 바뀌어요.')}
+    ${UI.sec('배치', `<div id="g-arrange-row">${UI.seg('홀수일 때', 'gallery.arrange', [['feature', '대표 강조'], ['even', '균등']])}</div>` + `<div class="row stack"><span class="row-label">배치 모양</span><div class="tiles gs-tiles" id="g-shapes"></div></div>`, '대표 강조: 1번 칸이 다른 칸의 2배 크기예요. 균등: 모든 칸이 같은 크기예요. ‘자동’은 판형과 갤러리 크기에 맞춰 알아서 골라요. 미리보기에서 사진 칸 모서리의 ⠿ 손잡이를 끌어 다른 칸에 놓으면 자리가 바뀌어요.')}
     ${UI.sec('이름표', UI.seg('표시', 'gallery.caption', [['over', '이미지 위'], ['below', '이미지 아래'], ['none', '숨김']]) + `<div id="cap-opts">${UI.color('그라데이션 색', 'gallery.capColor')}${UI.slider('그라데이션 불투명도', 'gallery.capAlpha', 0, 100, 1, '%')}</div>`, '그라데이션은 ‘이미지 위’일 때 이름 뒤에 깔려요. 밝은 색을 고르면 글자가 어두워져요.')}` },
   { id: 'text', icon: 'type', label: '텍스트', html: () => `${UI.head('텍스트', '글꼴과 조판을 정해요.')}
     ${UI.sec('글꼴', UI.font('제목 · 이름', 'text.head', '닉네임, 메뉴 제목, 캐릭터 이름') + UI.font('본문', 'text.body', '소개 글, 태그, 계정 요약'))}
