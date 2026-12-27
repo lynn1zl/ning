@@ -5566,7 +5566,57 @@ function scopeBoxCss(css, scope) {
 /** 상자 HTML: 위험한 태그 · 속성은 빼고, {{머리글}} · {{내용}} 자리를 채움 */
 /* 갤러리 글 붙여넣기 → 글 · 댓글로 정리
    [1] 제목: …  /  글쓴이: 닉(아이피) | 조회수: 14,203 | 추천: 382  /  내용: … (여러 줄 가능)  /  ㄴ 닉(아이피): 댓글 (더 들여 쓰면 답글) */
+// MISFIT 태그 속성 읽기: name="값" (따옴표 안의 &quot; 등도 풀기)
+function tagAttrs(raw) {
+  const out = {};
+  const ta = document.createElement('textarea');
+  for (const m of String(raw).matchAll(/([\w-]+)\s*=\s*"([^"]*)"/g)) { ta.innerHTML = m[2]; out[m[1]] = ta.value; }
+  return out;
+}
+// 갤러리 화면에서 복사하면 닉네임과 댓글이 붙어 나와서, 자주 쓰는 닉네임으로 나눔
+const GALL_NICKS = ['갤러리지박령', '래퍼지망생', '비트장인', '힙알못', '힙붕이', '힙찔이', '힙갤러', '눈팅러', '리스너', '디깅러', '쇼미충', '갤주', '고닉', '유동', '익명', '뉴비', 'ㅇㅇㅇ', 'ㅇㅇ'];
+function splitNick(line, known) {
+  const t = line.trim();
+  const named = t.match(/^([^:：\s]{1,12})\s*[:：]\s*(.+)$/);
+  if (named) return { nick: named[1], ip: '', text: named[2] };
+  const n = [...known].sort((a, b) => b.length - a.length).find((k) => t.startsWith(k) && t.length > k.length);
+  return n ? { nick: n, ip: '', text: t.slice(n.length).trim() } : { nick: '', ip: '', text: t };
+}
+function parseMisfitDC(raw) {
+  const a = tagAttrs(raw);
+  return String(a.data || '').split('|').map((chunk, i) => {
+    const seg = chunk.split('~').map((x) => x.trim()).filter(Boolean);
+    if (!seg.length) return null;
+    const p = { no: String(i + 1).padStart(2, '0'), title: seg[0], meta: {}, body: [], cmts: [] };
+    let k = 1;
+    if (seg[1] && !/^[^:：\s]{1,12}\s*[:：]/.test(seg[1])) { p.body.push(seg[1]); k = 2; }
+    for (; k < seg.length; k++) { const c = splitNick(seg[k], []); p.cmts.push({ nick: c.nick, ip: '', text: c.text, re: false }); }
+    return p;
+  }).filter(Boolean);
+}
+// 화면에서 복사한 모양: '03제목[10]' ↵ 본문 ↵ '전체 댓글 10개' ↵ '닉네임댓글' …
+function parseGallCopied(text) {
+  const lines = String(text).replace(/\r/g, '').split('\n').map((l) => l.trim()).filter(Boolean);
+  const posts = []; let cur = null, inC = false;
+  const known = new Set(GALL_NICKS);
+  for (const l of lines) {
+    const hd = l.match(/^(.*?)\s*\[\s*(\d+)\s*\]$/);
+    if (hd && !/^전체\s*댓글/.test(l)) {
+      const nm = hd[1].match(/^(\d{2,3})(?=[^\d\s])/);
+      cur = { no: nm ? nm[1] : '', title: nm ? hd[1].slice(nm[1].length).trim() : hd[1].trim(), meta: {}, body: [], cmts: [] };
+      posts.push(cur); inC = false; continue;
+    }
+    if (!cur) continue;
+    if (/^전체\s*댓글\s*\d*\s*개?$/.test(l)) { inC = true; continue; }
+    if (!inC) { cur.body.push(l); continue; }
+    const c = splitNick(l, known);
+    cur.cmts.push({ nick: c.nick, ip: '', text: c.text, re: false });
+  }
+  return posts;
+}
 function parseGall(text) {
+  if (/<\s*MisfitDC\b/.test(text || '')) return parseMisfitDC(String(text).match(/<\s*MisfitDC\b[\s\S]*?\/?>/)[0]);
+  if (!/(^|\n)\s*(\[[^\]]*\]\s*)?제목\s*[:：]/.test(text || '') && /(^|\n)\s*전체\s*댓글\s*\d*\s*개?\s*(\n|$)/.test(text || '')) return parseGallCopied(text);
   const posts = [];
   let cur = null, inBody = false, baseIndent = null;
   const who = (raw) => {
@@ -5602,7 +5652,7 @@ function parseGall(text) {
 }
 function gallHtml(text) {
   const posts = parseGall(text);
-  if (!posts.length) return '<div class="x-gempty">제목: · 글쓴이: · 내용: · ㄴ 댓글 양식으로 붙여넣으면 여기에 정리돼요</div>';
+  if (!posts.length) return '<div class="x-gempty">갤러리 글을 붙여넣으면 여기에 정리돼요</div>';
   const pick = (m, ...keys) => { for (const k of keys) if (m[k] != null && m[k] !== '') return m[k]; return ''; };
   return posts.map((p) => {
     const w = (() => { const raw = pick(p.meta, '글쓴이', '작성자'); const m = raw.match(/^(.*?)\s*[(（]\s*([^()（）]*)\s*[)）]\s*$/); return m ? { nick: m[1], ip: m[2] } : { nick: raw, ip: '' }; })();
@@ -5750,7 +5800,7 @@ function openBoxPop(anchor, id) {
   const usesGall = /\{\{\s*갤러리\s*\}\}/.test(bx.code);
   const usesText = usesLog || usesGall || /\{\{\s*(내용|text)\s*\}\}/i.test(bx.code);
   const headIn = h('input', { type: 'text', class: 'input', value: bx.head || '', placeholder: '머리글 (비우면 숨김)', oninput: (e) => upd({ head: e.target.value }) });
-  const textIn = h('textarea', { class: 'input area-input', rows: usesGall ? 10 : usesLog ? 7 : 4, placeholder: usesGall ? '[1] 제목: 글 제목\n글쓴이: ㅇㅇ(223.38) | 조회수: 1,234 | 추천: 56\n내용: 본문 (여러 줄 가능)\n\n  ㄴ ㅇㅇ(118.235): 댓글\n    ㄴ ㅇㅇ(175.223): 더 들여 쓰면 답글' : usesLog ? '이름: 대사\n이름: 대사' : '상자 안에 들어갈 글', oninput: (e) => upd({ text: e.target.value }) }, bx.text || '');
+  const textIn = h('textarea', { class: 'input area-input', rows: usesGall ? 10 : usesLog ? 7 : 4, placeholder: usesGall ? '[1] 제목: 글 제목\n글쓴이: ㅇㅇ(223.38) | 조회수: 1,234 | 추천: 56\n내용: 본문 (여러 줄 가능)\n\n  ㄴ ㅇㅇ(118.235): 댓글\n    ㄴ ㅇㅇ(175.223): 더 들여 쓰면 답글\n\n갤러리 화면에서 복사한 글이나 <MisfitDC …/> 태그를 그대로 붙여넣어도 돼요' : usesLog ? '이름: 대사\n이름: 대사' : '상자 안에 들어갈 글', oninput: (e) => upd({ text: e.target.value }) }, bx.text || '');
   const out = h('output', {}, `${bx.w || 100}%`);
   const sl = h('input', { type: 'range', class: 'slider', min: 20, max: 100, step: 1, value: bx.w || 100 });
   sl.style.setProperty('--p', `${((bx.w || 100) - 20) / 80 * 100}%`);
