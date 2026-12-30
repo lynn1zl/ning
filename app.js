@@ -3700,7 +3700,20 @@ const SCHEMA = {
     ] },
   ],
   typo: [
-    { sec: '본문 글자', note: '나레이션(말풍선 밖 글)의 글자예요. 긴 글은 한 줄 25~35자, 행간 1.6~1.8일 때 가장 읽기 편해요.', rows: [
+    { sec: '제목', open: false, off: '제목이 없어요', show: () => !!((state.title || '').trim() || (state.subtitle || '').trim()), rows: [
+      { t: 'font', p: 'head.font', c: 'head.fontCustom' },
+      { t: 'slider', p: 'head.size', l: '크기', min: 12, max: 64, step: 1, u: 'px', pt: true },
+      { t: 'select', p: 'head.weight', l: '굵기', o: WEIGHTS, num: true },
+      { t: 'color', p: 'head.color', l: '색' },
+      { t: 'seg', p: 'head.align', l: '정렬', o: ALIGN3 },
+      { t: 'switch', p: 'head.quoteMark', l: '장식 따옴표', sub: '첫 장 위에 큰 따옴표를 넣어요' },
+      { t: 'color', p: 'head.accent', l: '장식 색', when: () => state.head.quoteMark },
+      { t: 'sub', l: '소제목' },
+      { t: 'slider', p: 'head.subSize', l: '크기', min: 8, max: 32, step: 0.5, u: 'px', pt: true, when: () => !!(state.subtitle || '').trim() },
+      { t: 'select', p: 'head.subWeight', l: '굵기', o: WEIGHTS, num: true, when: () => !!(state.subtitle || '').trim() },
+      { t: 'color', p: 'head.subColor', l: '색', when: () => !!(state.subtitle || '').trim() },
+    ] },
+    { sec: '본문 글자', open: true, note: '나레이션(말풍선 밖 글)의 글자예요. 긴 글은 한 줄 25~35자, 행간 1.6~1.8일 때 가장 읽기 편해요.', rows: [
       { t: 'font', p: 'typo.font', c: 'typo.fontCustom' },
       { t: 'slider', p: 'typo.size', l: '크기', min: 10, max: 40, step: 0.5, u: 'px', pt: true },
       { t: 'select', p: 'typo.weight', l: '굵기', o: WEIGHTS, num: true },
@@ -3708,6 +3721,39 @@ const SCHEMA = {
       { t: 'slider', p: 'typo.lh', l: '행간', min: 1, max: 3, step: 0.05, u: '' },
       { t: 'slider', p: 'typo.ls', l: '자간', min: -0.1, max: 0.3, step: 0.005, u: 'em' },
       { t: 'measure' },
+    ] },
+    { sec: '말풍선 글자', note: '말풍선 안 글자예요. 말풍선 색 · 모양은 꾸미기 › 말풍선에서 바꿔요.', rows: [
+      { t: 'font', p: 'bubble.font', c: 'bubble.fontCustom' },
+      { t: 'slider', p: 'bubble.size', l: '크기', min: 10, max: 36, step: 0.5, u: 'px', pt: true },
+      { t: 'select', p: 'bubble.weight', l: '굵기', o: WEIGHTS, num: true },
+      { t: 'slider', p: 'bubble.lh', l: '행간', min: 1, max: 2.6, step: 0.05, u: '' },
+      { t: 'slider', p: 'bubble.ls', l: '자간', min: -0.1, max: 0.3, step: 0.005, u: 'em' },
+    ] },
+    { sec: '번역', off: '번역이 없어요', note: '말풍선 안 원문 아래에 붙는 번역 줄만 꾸며요. 괄호 꾸미기와는 따로예요.', show: () => hasTl(), rows: [
+      { t: 'slider', p: 'typo.tl.scale', l: '크기', sub: '원문 글자에 대한 비율', min: 50, max: 120, step: 1, u: '%' },
+      { t: 'slider', p: 'typo.tl.opacity', l: '진하기', min: 30, max: 100, step: 1, u: '%' },
+      { t: 'select', p: 'typo.tl.weight', l: '굵기', o: [[0, '원문과 같게'], ...WEIGHTS], num: true },
+      { t: 'switch', p: 'typo.tl.italic', l: '기울임' },
+      { t: 'switch', p: 'typo.tl.colorOn', l: '다른 색' },
+      { t: 'color', p: 'typo.tl.color', l: '번역 글자 색', show: () => state.typo.tl.colorOn },
+      { t: 'switch', p: 'typo.tl.fontOn', l: '다른 서체' },
+      { t: 'font', p: 'typo.tl.font', c: 'typo.tl.fontCustom', l: '번역 글자 서체', show: () => state.typo.tl.fontOn },
+      { t: 'slider', p: 'typo.tl.gap', l: '원문과 간격', min: 0, max: 1.5, step: 0.05, u: 'em' },
+      { t: 'seg', p: 'typo.tl.line', l: '원문과 사이 구분선', o: [['none', '없음'], ['solid', '실선'], ['dashed', '점선'], ['dotted', '점']], block: true },
+    ] },
+    { sec: '출처', off: '출처가 없어요', note: '작품명과 제작자를 따로 꾸밀 수 있어요.', show: () => !!((state.credit || '').trim() || (state.creator || '').trim()), rows: [
+      { t: 'seg', p: 'head.creditLayout', l: '배치', o: [['inline', '한 줄로'], ['stack', '두 줄로']] },
+      { t: 'seg', p: 'head.creditAlign', l: '정렬', o: ALIGN3 },
+      { t: 'sub', l: '작품명' },
+      { t: 'font', p: 'head.creditFont', c: 'head.creditFontCustom' },
+      { t: 'slider', p: 'head.creditSize', l: '크기', min: 8, max: 28, step: 0.5, u: 'px', pt: true },
+      { t: 'select', p: 'head.creditWeight', l: '굵기', o: WEIGHTS, num: true },
+      { t: 'color', p: 'head.creditColor', l: '색' },
+      { t: 'sub', l: '제작자' },
+      { t: 'font', p: 'head.creatorFont', c: 'head.creatorFontCustom' },
+      { t: 'slider', p: 'head.creatorSize', l: '크기', min: 8, max: 28, step: 0.5, u: 'px', pt: true },
+      { t: 'select', p: 'head.creatorWeight', l: '굵기', o: WEIGHTS, num: true },
+      { t: 'color', p: 'head.creatorColor', l: '색' },
     ] },
     { sec: '문단', note: '‘이어지는 문단만’은 글 첫 문단 · 장면 전환 · 말풍선 바로 다음 문단은 들여쓰지 않아요.', rows: [
       { t: 'seg', p: 'typo.align', l: '정렬', o: ALIGN4, block: true },
@@ -3719,6 +3765,23 @@ const SCHEMA = {
       { t: 'slider', p: 'typo.measure', l: '최대 행 길이', sub: '0이면 제한 없음', min: 0, max: 60, step: 1, u: '자' },
       { t: 'switch', p: 'typo.dropcap', l: '드롭캡', sub: '첫 문단의 첫 글자를 여러 줄 높이로 크게' },
       { t: 'slider', p: 'typo.dropLines', l: '드롭캡 높이', min: 2, max: 4, step: 1, u: '줄', show: () => !!state.typo.dropcap },
+    ] },
+    { sec: '형광펜 · 밑줄', note: '텍스트 편집창의 형광펜 · U 버튼으로 칠한 글자의 모양이에요.', rows: [
+      { t: 'color', p: 'typo.hl', l: '형광펜 색' },
+      { t: 'seg', p: 'typo.hlStyle', l: '형광펜 모양', o: [['under', '밑줄형'], ['thin', '얇게'], ['full', '전체']] },
+      { t: 'seg', p: 'typo.ulStyle', l: '밑줄 모양', o: [['solid', '실선'], ['double', '두 줄'], ['dotted', '점선'], ['wavy', '물결']], block: true },
+      { t: 'switch', p: 'typo.ulColorOn', l: '밑줄 색 따로' },
+      { t: 'color', p: 'typo.ulColor', l: '밑줄 색', show: () => !!state.typo.ulColorOn },
+    ] },
+    { sec: '괄호 글자', note: '( ) 안의 글자를 본문 · 말풍선과 다르게 꾸며요. 번역 줄은 번역 칸에서 따로 꾸며요.', rows: [
+      { t: 'switch', p: 'typo.paren.on', l: '괄호 안 글자 따로 꾸미기', rebuild: true },
+      { t: 'slider', p: 'typo.paren.scale', l: '괄호 글자 크기', sub: '둘레 글자에 대한 비율', min: 50, max: 130, step: 1, u: '%', show: () => state.typo.paren.on },
+      { t: 'select', p: 'typo.paren.weight', l: '괄호 글자 굵기', o: [[0, '둘레와 같게'], ...WEIGHTS], num: true, show: () => state.typo.paren.on },
+      { t: 'switch', p: 'typo.paren.italic', l: '기울임', show: () => state.typo.paren.on },
+      { t: 'switch', p: 'typo.paren.colorOn', l: '다른 색', show: () => state.typo.paren.on },
+      { t: 'color', p: 'typo.paren.color', l: '괄호 글자 색', show: () => state.typo.paren.on && state.typo.paren.colorOn },
+      { t: 'switch', p: 'typo.paren.fontOn', l: '다른 서체', show: () => state.typo.paren.on },
+      { t: 'font', p: 'typo.paren.font', c: 'typo.paren.fontCustom', l: '괄호 글자 서체', show: () => state.typo.paren.on && state.typo.paren.fontOn },
     ] },
     { sec: '단 나누기', note: '잡지처럼 본문을 여러 단으로 나눠요. 제목 · 출처는 단 위아래로 넓게 놓여요. 양쪽 정렬과 함께 쓰면 단 가장자리가 반듯해요.', rows: [
       { t: 'switch', p: 'typo.cols.on', l: '여러 단으로 배치' },
@@ -3743,73 +3806,12 @@ const SCHEMA = {
       { t: 'slider', p: 'typo.fn.w', l: '구분선 굵기', min: 0.5, max: 4, step: 0.5, u: 'px', show: () => state.typo.fn.style !== 'none' },
       { t: 'color', p: 'typo.fn.color', l: '구분선 색', show: () => state.typo.fn.style !== 'none' },
     ] },
-    { sec: '줄바꿈 · 조판', note: '본문과 말풍선 글자에 함께 적용돼요.', rows: [
+    { sec: '줄바꿈 · 세부 조판', note: '본문과 말풍선 글자에 함께 적용돼요. 대부분은 그대로 두어도 괜찮아요.', rows: [
       { t: 'seg', p: 'typo.wordBreak', l: '줄바꿈 단위', o: [['auto', '자동'], ['word', '어절'], ['char', '글자']], block: true },
       { t: 'switch', p: 'typo.noOrphan', l: '마지막 줄 외톨이 방지', sub: '문단 마지막 줄에 한 단어만 남지 않게 묶어요' },
       { t: 'slider', p: 'typo.ws', l: '단어 간격', min: -0.2, max: 0.6, step: 0.01, u: 'em' },
       { t: 'switch', p: 'typo.kern', l: '커닝', sub: '서체에 들어 있는 글자 쌍 간격 정보를 써요' },
       { t: 'switch', p: 'typo.palt', l: '문장부호 폭 맞춤', sub: '따옴표 · 마침표 같은 전각 문장부호의 빈 여백을 줄여요 (지원 서체만)' },
-    ] },
-    { sec: '강조 · 괄호', rows: [
-      { t: 'color', p: 'typo.hl', l: '형광펜 색', sub: '텍스트 편집창의 형광펜 버튼에서도 바꿀 수 있어요' },
-      { t: 'seg', p: 'typo.hlStyle', l: '형광펜 모양', o: [['under', '밑줄형'], ['thin', '얇게'], ['full', '전체']] },
-      { t: 'seg', p: 'typo.ulStyle', l: '밑줄 모양', sub: '텍스트 편집창 U 버튼으로 그은 밑줄', o: [['solid', '실선'], ['double', '두 줄'], ['dotted', '점선'], ['wavy', '물결']], block: true },
-      { t: 'switch', p: 'typo.ulColorOn', l: '밑줄 색 따로' },
-      { t: 'color', p: 'typo.ulColor', l: '밑줄 색', show: () => !!state.typo.ulColorOn },
-      { t: 'switch', p: 'typo.paren.on', l: '괄호 안 글자 따로 꾸미기', sub: '( ) 안의 글자를 본문 · 말풍선과 다르게', rebuild: true },
-      { t: 'slider', p: 'typo.paren.scale', l: '괄호 글자 크기', sub: '둘레 글자에 대한 비율', min: 50, max: 130, step: 1, u: '%', show: () => state.typo.paren.on },
-      { t: 'select', p: 'typo.paren.weight', l: '괄호 글자 굵기', o: [[0, '둘레와 같게'], ...WEIGHTS], num: true, show: () => state.typo.paren.on },
-      { t: 'switch', p: 'typo.paren.italic', l: '기울임', show: () => state.typo.paren.on },
-      { t: 'switch', p: 'typo.paren.colorOn', l: '다른 색', show: () => state.typo.paren.on },
-      { t: 'color', p: 'typo.paren.color', l: '괄호 글자 색', show: () => state.typo.paren.on && state.typo.paren.colorOn },
-      { t: 'switch', p: 'typo.paren.fontOn', l: '다른 서체', show: () => state.typo.paren.on },
-      { t: 'font', p: 'typo.paren.font', c: 'typo.paren.fontCustom', l: '괄호 글자 서체', show: () => state.typo.paren.on && state.typo.paren.fontOn },
-    ] },
-    { sec: '말풍선 글자', rows: [
-      { t: 'font', p: 'bubble.font', c: 'bubble.fontCustom' },
-      { t: 'slider', p: 'bubble.size', l: '크기', min: 10, max: 36, step: 0.5, u: 'px', pt: true },
-      { t: 'select', p: 'bubble.weight', l: '굵기', o: WEIGHTS, num: true },
-      { t: 'slider', p: 'bubble.lh', l: '행간', min: 1, max: 2.6, step: 0.05, u: '' },
-      { t: 'slider', p: 'bubble.ls', l: '자간', min: -0.1, max: 0.3, step: 0.005, u: 'em' },
-    ] },
-    { sec: '번역', off: '번역이 없어요', note: '말풍선 안 원문 아래에 붙는 번역 줄만 꾸며요. 괄호 꾸미기와는 따로예요.', show: () => hasTl(), rows: [
-      { t: 'slider', p: 'typo.tl.scale', l: '크기', sub: '원문 글자에 대한 비율', min: 50, max: 120, step: 1, u: '%' },
-      { t: 'slider', p: 'typo.tl.opacity', l: '진하기', min: 30, max: 100, step: 1, u: '%' },
-      { t: 'select', p: 'typo.tl.weight', l: '굵기', o: [[0, '원문과 같게'], ...WEIGHTS], num: true },
-      { t: 'switch', p: 'typo.tl.italic', l: '기울임' },
-      { t: 'switch', p: 'typo.tl.colorOn', l: '다른 색' },
-      { t: 'color', p: 'typo.tl.color', l: '번역 글자 색', show: () => state.typo.tl.colorOn },
-      { t: 'switch', p: 'typo.tl.fontOn', l: '다른 서체' },
-      { t: 'font', p: 'typo.tl.font', c: 'typo.tl.fontCustom', l: '번역 글자 서체', show: () => state.typo.tl.fontOn },
-      { t: 'slider', p: 'typo.tl.gap', l: '원문과 간격', min: 0, max: 1.5, step: 0.05, u: 'em' },
-      { t: 'seg', p: 'typo.tl.line', l: '원문과 사이 구분선', o: [['none', '없음'], ['solid', '실선'], ['dashed', '점선'], ['dotted', '점']], block: true },
-    ] },
-    { sec: '제목', off: '제목이 없어요', show: () => !!((state.title || '').trim() || (state.subtitle || '').trim()), rows: [
-      { t: 'font', p: 'head.font', c: 'head.fontCustom' },
-      { t: 'slider', p: 'head.size', l: '크기', min: 12, max: 64, step: 1, u: 'px', pt: true },
-      { t: 'select', p: 'head.weight', l: '굵기', o: WEIGHTS, num: true },
-      { t: 'color', p: 'head.color', l: '색' },
-      { t: 'seg', p: 'head.align', l: '정렬', o: ALIGN3 },
-      { t: 'switch', p: 'head.quoteMark', l: '장식 따옴표', sub: '첫 장 위에 큰 따옴표를 넣어요' },
-      { t: 'color', p: 'head.accent', l: '장식 색', when: () => state.head.quoteMark },
-      { t: 'sub', l: '소제목' },
-      { t: 'slider', p: 'head.subSize', l: '크기', min: 8, max: 32, step: 0.5, u: 'px', pt: true, when: () => !!(state.subtitle || '').trim() },
-      { t: 'select', p: 'head.subWeight', l: '굵기', o: WEIGHTS, num: true, when: () => !!(state.subtitle || '').trim() },
-      { t: 'color', p: 'head.subColor', l: '색', when: () => !!(state.subtitle || '').trim() },
-    ] },
-    { sec: '출처', off: '출처가 없어요', note: '작품명과 제작자를 따로 꾸밀 수 있어요.', show: () => !!((state.credit || '').trim() || (state.creator || '').trim()), rows: [
-      { t: 'seg', p: 'head.creditLayout', l: '배치', o: [['inline', '한 줄로'], ['stack', '두 줄로']] },
-      { t: 'seg', p: 'head.creditAlign', l: '정렬', o: ALIGN3 },
-      { t: 'sub', l: '작품명' },
-      { t: 'font', p: 'head.creditFont', c: 'head.creditFontCustom' },
-      { t: 'slider', p: 'head.creditSize', l: '크기', min: 8, max: 28, step: 0.5, u: 'px', pt: true },
-      { t: 'select', p: 'head.creditWeight', l: '굵기', o: WEIGHTS, num: true },
-      { t: 'color', p: 'head.creditColor', l: '색' },
-      { t: 'sub', l: '제작자' },
-      { t: 'font', p: 'head.creatorFont', c: 'head.creatorFontCustom' },
-      { t: 'slider', p: 'head.creatorSize', l: '크기', min: 8, max: 28, step: 0.5, u: 'px', pt: true },
-      { t: 'select', p: 'head.creatorWeight', l: '굵기', o: WEIGHTS, num: true },
-      { t: 'color', p: 'head.creatorColor', l: '색' },
     ] },
   ],
   canvas: [
@@ -4249,9 +4251,9 @@ const COLLAPSIBLE = { typo: true };
 const UI_KEY = 'ninining-ui';
 let uiState = (() => { try { return JSON.parse(localStorage.getItem(UI_KEY)) || {}; } catch (e) { return {}; } })();
 const saveUi = () => { try { localStorage.setItem(UI_KEY, JSON.stringify(uiState)); } catch (e) { /* 무시 */ } };
-function isOpen(pane, sec, idx) {
+function isOpen(pane, sec, idx, def) {
   const o = (uiState.open || {})[pane];
-  return o && sec in o ? o[sec] : idx === 0;
+  return o && sec in o ? o[sec] : def !== undefined ? !!def : idx === 0;
 }
 
 /* 지문 형식 직접 지정 (칩 목록 끝의 '+ 직접 지정') */
@@ -4305,7 +4307,7 @@ function buildFields() {
         box.append(...parts);
         return;
       }
-      const open = isOpen(key, s.sec, idx);
+      const open = isOpen(key, s.sec, idx, s.open);
       const wrap = h('div', { class: 'sec-body' + (open ? ' open' : '') }, ...body.filter(Boolean));
       const btn = h('button', { type: 'button', class: 'sec-toggle' + (open ? ' open' : ''), 'aria-expanded': open ? 'true' : 'false' },
         h('span', {}, s.sec, s.off ? h('small', { class: 'sec-off' }, s.off) : null), h('span', { class: 'sec-chev', html: icon('chevdown') }));
