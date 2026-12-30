@@ -8026,6 +8026,9 @@ async function makeImagesOf(cards, fontCSS, onProgress) {
       // 제목의 소제목 줄은 따로 둠 (스킨이 배지처럼 꾸민 소제목이 줄 나누기에 잘려 빈 조각이 남지 않게)
       const sub = el.classList.contains('card-title') ? el.querySelector(':scope > .card-sub-line') : null;
       if (sub) sub.remove();
+      // 줄을 고정하면 말풍선이 글자 폭에 딱 맞게 줄어 (오른쪽 말풍선은 글자가 오른쪽으로 밀려) 메모 · 꼬리 자리와 어긋남 → 지금 폭 그대로 붙잡음
+      const w0 = getComputedStyle(el).width;
+      if (w0 && w0 !== 'auto' && parseFloat(w0) > 0) el.style.width = w0;
       try { freezeLines(el, currentScale); } catch (e) { /* 원래 상태로 둠 */ }
       if (sub) el.append(sub);
     });
