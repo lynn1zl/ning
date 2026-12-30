@@ -8007,6 +8007,8 @@ async function makeImages(indices, onProgress) {
     const cards = indices ? indices.map((i) => all[i]).filter(Boolean) : all;
     await ensureHtmlBg(cards);
     cards.forEach(unmarkTypos);
+    // 저장 모드(맞춤법 표시 · 마우스 효과 등이 빠진 상태)에서 메모 자리를 다시 잡음 (미리보기 기준 자리가 글자와 겹치지 않게)
+    cards.forEach((c) => { try { layoutMemos(c); } catch (e) { /* 그대로 둠 */ } });
     const fontCSS = await buildFontEmbedCSS(cards);
     for (const card of cards) await rasterizeHtmlLayers(card);
     return await makeImagesOf(cards, fontCSS, onProgress);
