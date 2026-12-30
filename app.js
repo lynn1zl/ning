@@ -3003,7 +3003,9 @@ function layoutMemos(card) {
   const N = state.typo.note || {};
   // 메모마다 따로 정한 모양 (없으면 공통 설정)
   const MS = state.memoStyle || {};
-  const styleOf = (k) => { const x = MS[k] || {}; return { color: x.color || N.color || '#222222', scale: x.scale || N.scale || 82, mark: x.mark || N.mark || 'none' }; };
+  const styleOf = (k) => { const x = MS[k] || {}; return { color: x.color || N.color || '#222222', scale: x.scale || N.scale || 82, mark: x.mark || N.mark || 'none', halo: x.halo || 'auto', haloColor: x.haloColor || '' }; };
+  // 글자 둘레 획: 자동(글 위에 얹힐 때만) · 항상 · 없음, 색은 비우면 카드 바탕색
+  const haloOf = (n, st) => { n.classList.toggle('memo-halo-on', st.halo === 'on'); n.classList.toggle('memo-nohalo', st.halo === 'off'); if (st.haloColor) n.style.setProperty('--memo-halo', st.haloColor); };
   let withLine = false, curSt = styleOf('');
   const useStyle = (k) => { curSt = styleOf(k); withLine = curSt.mark !== 'none'; return curSt; };
   const cr = card.getBoundingClientRect();
@@ -3129,6 +3131,7 @@ function layoutMemos(card) {
     const n = make(an.querySelector('.anno-n').innerHTML, 'word', memoFs(an));
     n.style.color = st.color;
     n.dataset.src = an.dataset.src;
+    haloOf(n, st);
     placeOne(n, tg, an.closest('.bubble'), keyOf(`w:${an.dataset.src}`));
   }
   for (const el of blocks) {
@@ -3140,6 +3143,7 @@ function layoutMemos(card) {
     const n = make(fmt(el.dataset.memo), 'block', memoFs(el.querySelector('.bubble') || el));
     n.style.color = st.color;
     n.dataset.note = el.dataset.memo.split('\n')[0];
+    haloOf(n, st);
     placeOne(n, tg, null, keyOf(`b:${el.dataset.memo}|${(el.textContent || '').trim().slice(0, 30)}`));
   }
 
@@ -6216,7 +6220,7 @@ function openLineMemo(anchor) {
 const MEMO_COLORS = ['#222222', '#8b95a1', '#e8506a', '#f76707', '#2f9e44', '#1c7ed6', '#7048e8'];
 function memoDraft(key) {
   const N = state.typo.note || {};
-  const base = { color: N.color || '#222222', scale: N.scale || 82, mark: ['none', 'solid', 'dashed'].includes(N.mark) ? N.mark : 'none' };
+  const base = { color: N.color || '#222222', scale: N.scale || 82, mark: ['none', 'solid', 'dashed'].includes(N.mark) ? N.mark : 'none', halo: 'auto', haloColor: '' };
   const old = key && (state.memoStyle || {})[key];
   const x = { ...base, ...(old || (key ? {} : N.last || {})) };
   x._live = key && old ? key : null; // 이미 따로 정한 메모면 고치는 즉시 반영
@@ -6256,11 +6260,23 @@ function memoStyleControls(ms, editing) {
   nat.addEventListener('input', () => { ms.color = nat.value; paint(); live(); });
   dots.append(nat);
   paint();
+  // 둘레 획 색: 비우면 카드 바탕색
+  const hPick = h('input', { type: 'color', class: 'sc-pick', value: /^#[0-9a-f]{6}$/i.test(ms.haloColor || '') ? ms.haloColor : '#ffffff', 'aria-label': '둘레 획 색', title: '둘레 획 색' });
+  const hAuto = h('button', { type: 'button', class: 'chip' }, '바탕색');
+  const hPaint = () => { hAuto.classList.toggle('on', !ms.haloColor); hPick.classList.toggle('on', !!ms.haloColor); };
+  hAuto.addEventListener('click', () => { ms.haloColor = ''; hPaint(); live(); });
+  hPick.addEventListener('input', () => { ms.haloColor = hPick.value; hPaint(); live(); });
+  hPaint();
+  const haloRow = h('div', { class: 'memo-halo-row' }, hAuto, hPick);
+  haloRow.hidden = ms.halo === 'off';
   wrap.append(
     h('div', { class: 'pop-label row-top' }, '메모 글자 크기', out), sl,
     h('div', { class: 'pop-label' }, '메모 색'), dots, myPaletteRow(() => ms.color, (c) => { ms.color = c; if (/^#[0-9a-f]{6}$/i.test(c)) nat.value = c; paint(); live(); }),
     h('div', { class: 'pop-label' }, '이음선'),
     segEl([['none', '선 없음'], ['solid', '실선'], ['dashed', '점선']], ms.mark, (v) => { ms.mark = v; live(); }, true),
+    h('div', { class: 'pop-label' }, '글자 둘레 획'),
+    segEl([['auto', '자동'], ['on', '항상'], ['off', '없음']], ms.halo || 'auto', (v) => { ms.halo = v; haloRow.hidden = v === 'off'; live(); }, true),
+    haloRow,
     h('p', { class: 'memo-tip', style: 'margin:6px 2px 0' }, editing
       ? '이 메모에만 적용돼요. 다른 메모는 그대로예요.'
       : '이 메모에만 적용되고, 다음에 다는 메모도 이 모양으로 시작해요.'));
@@ -6292,9 +6308,11 @@ document.addEventListener('pointerdown', (e) => { if (!selBar.hidden && !selBar.
 function editMemoFromPreview(el) {
   const v = src.value;
   if (el.dataset.src) {
-    const raw = el.dataset.src || '';
-    const i = v.indexOf(raw);
-    if (i < 0) return;
+    // 미리보기에 담긴 원문은 &, <, > 가 바뀌어 있으니 되돌려서 찾음
+    const raw = (el.dataset.src || '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+    let i = v.indexOf(raw);
+    if (i < 0) { const note = el.textContent.trim(); i = note ? v.indexOf(`~${note}|`) : -1; if (i < 0 && note) i = v.indexOf(`${note}|`); if (i >= 0) i = v.lastIndexOf('[[@', i); }
+    if (i < 0) { toast('입력창에서 이 메모를 찾지 못했어요'); return; }
     src.setSelectionRange(i + 2, i + 2);
   } else {
     const first = el.dataset.note || '';

@@ -1814,8 +1814,12 @@ body:not(.exporting) .page-wrap .hbox:hover { outline: 1.5px dashed color-mix(in
 .bulk-folder-row .select { width: 100%; }
 
 /* 글 위에 얹은 메모 · 직접 옮긴 메모 */
-.card .memo-note.memo-over { --hl: var(--memo-halo, #fff);
+.card .memo-note.memo-over, .card .memo-note.memo-halo-on { --hl: var(--memo-halo, #fff);
   text-shadow: 1px 0 var(--hl), -1px 0 var(--hl), 0 1px var(--hl), 0 -1px var(--hl), 1px 1px var(--hl), -1px -1px var(--hl), 1px -1px var(--hl), -1px 1px var(--hl), 0 0 3px var(--hl), 0 0 5px var(--hl); }
+.card .memo-note.memo-nohalo { text-shadow: none !important; }
+.memo-halo-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.memo-halo-row[hidden] { display: none; }
+.memo-halo-row .sc-pick.on { box-shadow: 0 0 0 2px var(--accent); }
 .card .memo-note.memo-sized { white-space: pre-wrap; max-width: none; }
 .page-wrap .memo-note { touch-action: none; user-select: none; -webkit-user-select: none; }
 body:not(.exporting) .page-wrap .memo-note:hover { outline: 1px dashed color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 2px; }
