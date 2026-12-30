@@ -1466,7 +1466,9 @@ function parseText() {
       }
       if (w) { bubble(w.inner, line); continue; }
       const lq = leadQuote(line, rules);
-      if (lq && looksTranslated(lq)) { bubble(lq.inner, lq.quoted, null, lq.rest); continue; }
+      // 외국어 원문 뒤에 (한국어 번역)이 붙은 줄: "Don't look offended."(기분 안 나빴어.)
+      const tlParen = lq && wrapped(lq.rest, PARENS) && !HAS_HANGUL.test(plainOf(lq.inner)) && HAS_HANGUL.test(plainOf(lq.rest));
+      if (lq && (looksTranslated(lq) || tlParen)) { bubble(lq.inner, lq.quoted, null, lq.rest); continue; }
     }
     narr(line);
   }
