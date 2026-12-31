@@ -26,6 +26,7 @@ const ICONS = {
   pen: '<path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/>',
   eyeoff: '<path d="M3.5 12s3-6 8.5-6c1.6 0 3 .5 4.2 1.2M20.5 12s-1.1 2.2-3.3 3.9M14.1 14.1A3 3 0 0 1 9.9 9.9"/><path d="M4 4l16 16"/>',
   search: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.3-4.3"/>',
+  findtext: '<path d="M4 6h12M4 10.5h8M4 15h5"/><circle cx="15.5" cy="15.5" r="3.6"/><path d="m21 21-2.9-2.9"/>',
   rotate: '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
   shadow: '<rect x="3.5" y="3.5" width="12" height="12" rx="2"/><path d="M19.5 8v9.5a2 2 0 0 1-2 2H8" stroke-opacity=".45"/>',
   border: '<rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><rect x="8" y="8" width="8" height="8" rx="1" stroke-opacity=".45"/>',
@@ -5107,10 +5108,52 @@ function buildFmtBar() {
   const boxBtn = h('button', { type: 'button', class: 'ft ft-img', title: 'HTML 상자 넣기 (코르크판 · 삐삐 · 포스트잇 등)', 'aria-label': 'HTML 상자 넣기', onmousedown: keep, html: icon('frame') + '<span>상자</span>' });
   boxBtn.addEventListener('click', () => openBoxInsertPop(boxBtn));
   bar.append(boxBtn);
-  bar.append(h('button', { type: 'button', class: 'ft ft-img', title: `찾아 바꾸기 (${modName}+F)`, 'aria-label': '찾아 바꾸기', onclick: () => openFind(), html: icon('search') + '<span>찾기</span>' }));
+  bar.append(h('button', { type: 'button', class: 'ft ft-img', title: `찾아 바꾸기 (${modName}+F)`, 'aria-label': '찾아 바꾸기', onclick: () => openFind(), html: icon('findtext') + '<span>찾기</span>' }));
   spell.btn = h('button', { type: 'button', class: 'ft ft-img ft-spell', 'aria-label': '맞춤법 정밀 검사', onmousedown: (e) => e.preventDefault(), onclick: () => (spell.on ? spellStop() : spellStart()), html: icon('check') + '<span>정밀 검사</span>' });
   bar.append(spell.btn); spellPaint();
+  ctxBar(bar);
 }
+/* 모바일: 도구를 상황에 따라 한 줄로 (글자를 고르면 꾸미기, 아니면 넣기 · 찾기와 검사는 오른쪽에 늘)
+   - 버튼과 기능은 그대로, 묶어서 보이고 숨기기만 함 (PC는 묶음 상자가 display: contents라 예전 모양 그대로) */
+function ctxBar(bar) {
+  const kids = [...bar.children];
+  const seps = kids.filter((k) => k.classList.contains('ft-sep'));
+  const utilFrom = kids.length - 2; // 찾기 · 정밀 검사
+  const scroll = h('div', { class: 'ft-scroll' });
+  const util = h('div', { class: 'ft-util' });
+  let g = 'fmt';
+  kids.forEach((k, i) => {
+    if (k === seps[1]) g = 'ins';
+    if (i >= utilFrom) { util.append(k); return; }
+    k.dataset.g = k.textContent.trim() === '“대사”' ? 'both' : g; // 고른 글 감싸기 · 빈 따옴표 넣기 둘 다 되는 버튼
+    scroll.append(k);
+  });
+  const keep = (e) => e.preventDefault();
+  const modeBtn = (m, lbl, html, title) => h('button', { type: 'button', class: 'ft ft-mode-b', 'data-m': m, title, 'aria-label': title, onmousedown: keep, html: html || lbl,
+    onclick: () => { fmtMode.manual = m; paintFmtMode(); scroll.scrollLeft = 0; } });
+  const mode = h('div', { class: 'ft-mode', role: 'group', 'aria-label': '도구 묶음' },
+    modeBtn('ins', '', icon('plus'), '넣기 도구 (구분선 · 표 · 이미지 …)'),
+    modeBtn('fmt', 'Aa', '', '꾸미기 도구 (굵게 · 형광펜 · 메모 …)'));
+  bar.append(mode, scroll, util);
+  paintFmtMode();
+}
+const fmtMode = { sel: false, manual: null };
+function paintFmtMode() {
+  const bar = $('#fmt-bar');
+  if (!bar) return;
+  const m = fmtMode.manual || (fmtMode.sel ? 'fmt' : 'ins');
+  bar.dataset.mode = m;
+  bar.querySelectorAll('.ft-mode-b').forEach((b) => { const on = b.dataset.m === m; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+}
+// 입력창에서 고른 글자가 생기거나 없어지면 묶음을 바꿈 (버튼을 누르느라 입력창을 잠깐 떠난 동안은 그대로)
+document.addEventListener('selectionchange', () => {
+  const ta = document.getElementById('src');
+  if (!ta || document.activeElement !== ta) return;
+  const sel = ta.selectionStart !== ta.selectionEnd;
+  if (sel === fmtMode.sel) return;
+  fmtMode.sel = sel; fmtMode.manual = null;
+  paintFmtMode();
+});
 
 
 /* =========================================================

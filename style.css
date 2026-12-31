@@ -1242,6 +1242,24 @@ body:not(.exporting) .page-wrap .narr.was-bubble:hover { outline: 2px dashed col
   border-bottom: 1px solid var(--hair);
 }
 .fmt-bar::-webkit-scrollbar { display: none; }
+/* 상황별 도구 묶음: PC에서는 묶음 상자가 없는 것처럼 (예전 모양 그대로) */
+.fmt-bar .ft-scroll, .fmt-bar .ft-util { display: contents; }
+.fmt-bar .ft-mode { display: none; }
+@media (max-width: 900px) {
+  .fmt-bar { flex-wrap: nowrap; gap: 0; padding: 6px 6px; }
+  .fmt-bar .ft-mode { display: flex; flex: none; gap: 2px; padding: 2px; margin-right: 6px; border-radius: 11px; background: var(--fill); }
+  .fmt-bar .ft-mode-b { min-width: 34px; height: 30px; padding: 0 6px; border-radius: 9px; font-size: 13px; font-weight: 800; color: var(--text-3); }
+  .fmt-bar .ft-mode-b svg { width: 16px; height: 16px; }
+  .fmt-bar .ft-mode-b.on { background: var(--surface); color: var(--accent); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .fmt-bar .ft-scroll { display: flex; align-items: center; gap: 2px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent); padding-right: 14px; }
+  .fmt-bar .ft-scroll::-webkit-scrollbar { display: none; }
+  .fmt-bar .ft-scroll .ft-sep { display: none; }
+  .fmt-bar[data-mode="ins"] .ft-scroll > [data-g="fmt"], .fmt-bar[data-mode="fmt"] .ft-scroll > [data-g="ins"] { display: none; }
+  .fmt-bar .ft-util { display: flex; flex: none; gap: 2px; padding-left: 6px; margin-left: 2px; border-left: 1px solid var(--hair); }
+  .fmt-bar .ft-util .ft span { display: none; }
+  .fmt-bar .ft-util .ft { padding: 0 7px; }
+}
 .ft {
   flex: none;
   min-width: 34px; height: 34px; padding: 0 8px;
