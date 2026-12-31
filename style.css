@@ -2362,3 +2362,64 @@ body.exporting .tw-guide { display: none !important; }
 .ext-note b { margin-right: 6px; color: var(--text); }
 .ext-note a { color: var(--accent); }
 #ext-notice .modal-actions .btn { text-decoration: none; }
+
+
+/* =========================================================
+   휴대폰 글 탭: 글 칸은 화면 가득 + 작은 미리보기 창
+   ========================================================= */
+.pv-ctrl, .pv-fab { display: none; }
+body.exporting .pv-cur { box-shadow: none !important; }
+@media (max-width: 900px) {
+  .app.write-mode { --sheet-h: calc(100dvh - var(--appbar-h) - var(--tabbar-h) - var(--safe-b)) !important; }
+  .app.write-mode .panel { border-radius: 0; box-shadow: none; }
+  .app.write-mode .sheet-handle { display: none; }
+  .app.write-mode #src { min-height: 50dvh; }
+
+  /* 작은 창 */
+  .app.write-mode.pv-mini.sheet-open .canvas-area {
+    position: fixed; z-index: 33; top: auto; left: auto; right: 12px;
+    bottom: calc(var(--tabbar-h) + var(--safe-b) + 14px);
+    width: min(36vw, 150px); height: min(30dvh, 210px);
+    border-radius: 14px; overflow: hidden; background: var(--canvas-bg, #e9edf1);
+    box-shadow: 0 8px 28px rgba(0, 12, 30, .22), 0 0 0 1px rgba(0, 0, 0, .06);
+    transition: none; touch-action: none; cursor: pointer;
+  }
+  .app.pv-mini.pv-tl.sheet-open .canvas-area, .app.pv-mini.pv-tr.sheet-open .canvas-area { bottom: auto; top: calc(var(--appbar-h) + 108px); }
+  .app.pv-mini.pv-tl.sheet-open .canvas-area, .app.pv-mini.pv-bl.sheet-open .canvas-area { right: auto; left: 12px; }
+  .app.pv-mini.pv-drag.sheet-open .canvas-area { right: auto; bottom: auto; opacity: .92; }
+  .app.pv-mini .canvas-area #stage { padding: 8px; gap: 10px; overflow: hidden; pointer-events: none; }
+  .app.pv-mini .canvas-area .hud { display: none; }
+  .app.pv-mini #stage .pv-cur { box-shadow: 0 0 0 10px color-mix(in srgb, var(--accent) 30%, transparent); border-radius: 6px; }
+  .app.pv-mini .pv-ctrl { display: block; position: absolute; top: 4px; right: 4px; z-index: 3; }
+  .app.pv-mini .pv-fold { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 8px; background: rgba(255, 255, 255, .92); color: var(--text-2); box-shadow: 0 1px 4px rgba(0, 0, 0, .15); }
+  .app.pv-mini .pv-fold svg { width: 14px; height: 14px; }
+  .app.pv-mini .pv-close { display: none; }
+  .app.kb-open.pv-mini.sheet-open .canvas-area { top: auto; bottom: calc(var(--kb, 0px) + 10px); }
+
+  /* 크게 보기 (누르기 · 꾹 누르기) */
+  .app.write-mode.pv-big.sheet-open .canvas-area {
+    position: fixed; z-index: 36; left: 0; right: 0; top: var(--appbar-h);
+    bottom: calc(var(--tabbar-h) + var(--safe-b)); width: auto; height: auto;
+    background: var(--canvas-bg, #e9edf1); box-shadow: 0 -10px 40px rgba(0, 12, 30, .14);
+  }
+  .app.pv-big:not(.pv-peek) .pv-ctrl { display: block; position: absolute; top: 10px; right: 12px; z-index: 5; }
+  .app.pv-big .pv-fold { display: none; }
+  .app.pv-big .pv-close { height: 38px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--accent); color: #fff; font: inherit; font-size: 14px; font-weight: 700; box-shadow: 0 4px 14px rgba(0, 0, 0, .18); }
+  .app.pv-peek .canvas-area .hud { display: none; }
+
+  /* 접었을 때: 작은 버튼 */
+  .app.pv-folded.sheet-open .canvas-area { visibility: hidden; }
+  .app.pv-folded ~ .pv-fab, body:has(.app.pv-folded) .pv-fab {
+    display: inline-flex; align-items: center; gap: 6px; position: fixed; z-index: 33; right: 12px;
+    bottom: calc(var(--tabbar-h) + var(--safe-b) + 14px); height: 40px; padding: 0 14px 0 12px;
+    border: 0; border-radius: 20px; background: var(--surface); color: var(--text); font: inherit; font-size: 13px; font-weight: 700;
+    box-shadow: 0 6px 20px rgba(0, 12, 30, .2), 0 0 0 1px var(--hair);
+  }
+  .pv-fab svg { width: 17px; height: 17px; }
+  body:has(.app.kb-open.pv-folded) .pv-fab { bottom: calc(var(--kb, 0px) + 10px); }
+
+  /* 키보드가 올라오면 아래 탭 바 숨김 */
+  .app.kb-open .rail { display: none; }
+  .app.kb-open.write-mode .panel { bottom: 0; }
+  .app.kb-open.write-mode { --sheet-h: calc(100dvh - var(--appbar-h)) !important; }
+}

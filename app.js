@@ -3420,7 +3420,9 @@ function rescale() {
   const wraps = $$('#stage .page-wrap');
   if (!wraps.length) return;
   const first = wraps[0].querySelector('.card');
-  const s = zoom === 'fit' ? fitScale(first.offsetWidth, first.offsetHeight) : zoom;
+  // 휴대폰 글 탭의 작은 미리보기 창은 늘 창에 맞춤
+  const pvSmall = document.getElementById('app').classList.contains('pv-mini');
+  const s = zoom === 'fit' || pvSmall ? fitScale(first.offsetWidth, first.offsetHeight) : zoom;
   currentScale = s;
   wraps.forEach((wrap) => {
     const card = wrap.querySelector('.card');
@@ -4649,6 +4651,7 @@ function setPane(id, fromUser) {
   paintTabHead();
   if (!same) $('#panel-scroll').scrollTop = 0;
   if (fromUser && isMobile()) setSheet(!(same && sheetOpen()));
+  if (typeof pvUpdate === 'function') pvUpdate();
 }
 
 /* ---------- 설정 찾기: 이름 · 묶음 · 비슷한 말로 찾아 그 자리로 ---------- */
@@ -9144,3 +9147,123 @@ Object.values(state.boxes || {}).forEach((bx) => {
 if (state.bgRef && !HTML_BG_PRESETS.some((x) => x.file === state.bgRef)) { state.bgRef = ''; save(); }
 if (state.bgRef) loadBgRef(state.bgRef).then(() => { htmlBg.cache.clear(); render(); }).catch(() => toast('배경을 불러오지 못했어요'));
 
+
+
+/* =========================================================
+   휴대폰 글 탭: 글 칸은 화면 가득, 미리보기는 작은 창으로
+   - 작은 창: 누르면 크게 · 꾹 누르면 누르는 동안만 크게 · 끌어서 다른 모서리로 · 접으면 작은 버튼
+   - 작은 창은 커서가 있는 줄 근처를 보여 줌 (따로 그리지 않고 실제 미리보기를 줄여서 보여 줌)
+   ========================================================= */
+var pvUpdate = null;
+(function writeMode() {
+  const app = $('#app'), area = $('#canvas-area'), stage = $('#stage');
+  const ctrl = h('div', { class: 'pv-ctrl' },
+    h('button', { type: 'button', class: 'pv-fold', 'aria-label': '미리보기 창 접기', title: '접기', html: icon('minus'), onclick: (e) => { e.stopPropagation(); uiState.pvFold = true; saveUi(); update(); } }),
+    h('button', { type: 'button', class: 'pv-close', onclick: (e) => { e.stopPropagation(); app.classList.remove('pv-big'); update(); } }, '글로 돌아가기'));
+  area.append(ctrl);
+  const fab = h('button', { type: 'button', class: 'pv-fab', 'aria-label': '미리보기 창 펴기', html: icon('frame') + '<span>미리보기</span>',
+    onclick: () => { uiState.pvFold = false; saveUi(); update(); } });
+  document.body.append(fab);
+  let busy = false;
+  function update() {
+    if (busy) return;
+    busy = true;
+    const on = isMobile() && activeTab === 'write' && sheetOpen();
+    const big = on && app.classList.contains('pv-big');
+    const fold = on && !big && !!uiState.pvFold;
+    app.classList.toggle('write-mode', on);
+    // remove()는 바뀌는 게 없어도 class를 다시 써서 감시가 또 불리므로 toggle로
+    if (!on) { app.classList.toggle('pv-big', false); app.classList.toggle('pv-peek', false); }
+    app.classList.toggle('pv-mini', on && !big && !fold);
+    app.classList.toggle('pv-folded', fold);
+    const corner = uiState.pvCorner || 'br';
+    ['tl', 'tr', 'bl', 'br'].forEach((c) => app.classList.toggle(`pv-${c}`, on && c === corner));
+    if (!app.classList.contains('pv-mini')) { area.style.left = area.style.top = ''; $$('#stage .pv-cur').forEach((x) => x.classList.remove('pv-cur')); }
+    busy = false;
+    requestAnimationFrame(() => { rescale(); syncMini(); });
+  }
+  pvUpdate = update;
+  new MutationObserver(update).observe(app, { attributes: true, attributeFilter: ['class'] });
+  mq.addEventListener ? mq.addEventListener('change', update) : mq.addListener(update);
+
+  // 커서가 있는 줄을 미리보기에서 찾아 작은 창 가운데로
+  const norm = (t) => (t || '').replace(/[\s"'“”‘’「」『』()（）*=_~\[\]]/g, '');
+  const plainLine = (l) => l
+    .replace(/\[\[(?:#[0-9a-fA-F]{3,8}|%[^|\]]*|@[^|\]]*)\|/g, '').replace(/\]\]/g, '')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[\^[^\]]+\]/g, '')
+    .replace(/^\s*[^\s:：]{1,16}\s*[:：]\s*/, '');
+  let syncT;
+  function syncMini() {
+    if (!app.classList.contains('pv-mini')) return;
+    const v = src.value, pos = src.selectionStart || 0;
+    const ls = v.lastIndexOf('\n', pos - 1) + 1;
+    let le = v.indexOf('\n', pos); if (le < 0) le = v.length;
+    const key = norm(plainLine(v.slice(ls, le))).slice(0, 16);
+    let target = null;
+    if (key.length >= 2) target = [...stage.querySelectorAll('.card-title, .narr, .bubble, td, th, li, .card-footer')].find((e) => norm(e.textContent).includes(key));
+    $$('#stage .pv-cur').forEach((x) => { if (x !== target) x.classList.remove('pv-cur'); });
+    if (target) {
+      target.classList.add('pv-cur');
+      const r = target.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+      stage.scrollTop += (r.top + r.height / 2) - (sr.top + sr.height / 2);
+    } else {
+      stage.scrollTop = (v.length ? ls / v.length : 0) * (stage.scrollHeight - stage.clientHeight);
+    }
+  }
+  const later = () => { clearTimeout(syncT); syncT = setTimeout(syncMini, 260); };
+  ['input', 'click', 'keyup', 'focus'].forEach((ev) => src.addEventListener(ev, later));
+  document.addEventListener('selectionchange', () => { if (document.activeElement === src) later(); });
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(later).observe(stage);
+
+  // 작은 창 손동작
+  let g = null, swallowClick = 0;
+  area.addEventListener('pointerdown', (e) => {
+    if (!app.classList.contains('pv-mini') || e.target.closest('.pv-ctrl')) return;
+    e.preventDefault(); e.stopPropagation();
+    const r = area.getBoundingClientRect();
+    g = { x: e.clientX, y: e.clientY, l0: r.left, t0: r.top, moved: false, peek: false, id: e.pointerId };
+    g.timer = setTimeout(() => { if (g && !g.moved) { g.peek = true; app.classList.add('pv-big', 'pv-peek'); } }, 380);
+    try { area.setPointerCapture(e.pointerId); } catch (err) { /* 무시 */ }
+  }, true);
+  area.addEventListener('pointermove', (e) => {
+    if (!g || g.peek) return;
+    const dx = e.clientX - g.x, dy = e.clientY - g.y;
+    if (!g.moved && Math.hypot(dx, dy) < 8) return;
+    if (!g.moved) { g.moved = true; clearTimeout(g.timer); app.classList.add('pv-drag'); }
+    area.style.left = `${g.l0 + dx}px`; area.style.top = `${g.t0 + dy}px`;
+  }, true);
+  const end = (e) => {
+    if (!g) return;
+    const x = g; g = null;
+    clearTimeout(x.timer);
+    swallowClick = Date.now();
+    e.stopPropagation();
+    if (x.peek) { app.classList.remove('pv-big', 'pv-peek'); return; }
+    if (x.moved) {
+      const r = area.getBoundingClientRect();
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      uiState.pvCorner = (cy < innerHeight / 2 ? 't' : 'b') + (cx < innerWidth / 2 ? 'l' : 'r'); saveUi();
+      app.classList.remove('pv-drag');
+      area.style.left = area.style.top = '';
+      update();
+      return;
+    }
+    app.classList.add('pv-big');
+  };
+  area.addEventListener('pointerup', end, true);
+  area.addEventListener('pointercancel', end, true);
+  area.addEventListener('click', (e) => { if (Date.now() - swallowClick < 450 && !e.target.closest('.pv-ctrl')) { e.stopPropagation(); e.preventDefault(); } }, true);
+
+  // 키보드가 올라오면: 아래 탭 바를 숨기고, 작은 창은 키보드 위로
+  const vv = window.visualViewport;
+  if (vv) {
+    const kb = () => {
+      const gap = Math.max(0, innerHeight - vv.height - vv.offsetTop);
+      const open = isMobile() && gap > 120;
+      app.classList.toggle('kb-open', open);
+      document.documentElement.style.setProperty('--kb', `${open ? gap : 0}px`);
+    };
+    vv.addEventListener('resize', kb); vv.addEventListener('scroll', kb);
+  }
+  update();
+})();
