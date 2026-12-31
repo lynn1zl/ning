@@ -2405,9 +2405,10 @@ body.exporting .pv-cur { box-shadow: none !important; }
     bottom: calc(var(--tabbar-h) + var(--safe-b)); width: auto; height: auto;
     background: var(--canvas-bg, #e9edf1); box-shadow: 0 -10px 40px rgba(0, 12, 30, .14);
   }
-  .app.pv-big:not(.pv-peek) .pv-ctrl { display: block; position: absolute; top: 10px; right: 12px; z-index: 5; }
-  .app.pv-big .pv-fold { display: none; }
-  .app.pv-big .pv-close { height: 38px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--accent); color: #fff; font: inherit; font-size: 14px; font-weight: 700; box-shadow: 0 4px 14px rgba(0, 0, 0, .18); }
+  /* 메뉴판을 내린 미리보기: '편집으로 돌아가기' */
+  .app:not(.sheet-open) .pv-ctrl { display: block; position: absolute; top: 10px; right: 12px; z-index: 5; }
+  .app:not(.sheet-open) .pv-fold { display: none; }
+  .app:not(.sheet-open) .pv-close { height: 38px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--accent); color: #fff; font: inherit; font-size: 14px; font-weight: 700; box-shadow: 0 4px 14px rgba(0, 0, 0, .18); }
   .app.pv-peek .canvas-area .hud { display: none; }
 
   /* 접었을 때: 작은 버튼 */

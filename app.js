@@ -9169,7 +9169,7 @@ var pvUpdate = null;
   const app = $('#app'), area = $('#canvas-area'), stage = $('#stage');
   const ctrl = h('div', { class: 'pv-ctrl' },
     h('button', { type: 'button', class: 'pv-fold', 'aria-label': '미리보기 창 접기', title: '접기', html: icon('minus'), onclick: (e) => { e.stopPropagation(); uiState.pvFold = true; saveUi(); update(); } }),
-    h('button', { type: 'button', class: 'pv-close', onclick: (e) => { e.stopPropagation(); app.classList.remove('pv-big'); update(); } }, '글로 돌아가기'));
+    h('button', { type: 'button', class: 'pv-close', onclick: (e) => { e.stopPropagation(); setSheet(true); } }, '편집으로 돌아가기'));
   area.append(ctrl);
   const fab = h('button', { type: 'button', class: 'pv-fab', 'aria-label': '미리보기 창 펴기', html: icon('frame') + '<span>미리보기</span>',
     onclick: () => { uiState.pvFold = false; saveUi(); update(); } });
@@ -9204,7 +9204,7 @@ var pvUpdate = null;
     .replace(/^\s*[^\s:：]{1,16}\s*[:：]\s*/, '');
   let syncT;
   function syncMini() {
-    if (!app.classList.contains('pv-mini') || activeTab !== 'write') return;
+    if (!app.classList.contains('pv-mini')) return;
     const v = src.value, pos = src.selectionStart || 0;
     const ls = v.lastIndexOf('\n', pos - 1) + 1;
     let le = v.indexOf('\n', pos); if (le < 0) le = v.length;
@@ -9212,8 +9212,14 @@ var pvUpdate = null;
     let target = null;
     if (key.length >= 2) target = [...stage.querySelectorAll('.card-title, .narr, .bubble, td, th, li, .card-footer')].find((e) => norm(e.textContent).includes(key));
     $$('#stage .pv-cur').forEach((x) => { if (x !== target) x.classList.remove('pv-cur'); });
-    if (target) {
-      target.classList.add('pv-cur');
+    const wraps = [...stage.querySelectorAll('.page-wrap')];
+    if (target && activeTab === 'write') target.classList.add('pv-cur');
+    if (wraps.length > 1) {
+      // 여러 장: 커서가 있는 장을 창에 딱 맞게
+      let w = target && target.closest('.page-wrap');
+      if (!w) w = wraps[Math.min(wraps.length - 1, Math.floor((v.length ? ls / v.length : 0) * wraps.length))];
+      stage.scrollTop += w.getBoundingClientRect().top - stage.getBoundingClientRect().top;
+    } else if (target) {
       const r = target.getBoundingClientRect(), sr = stage.getBoundingClientRect();
       stage.scrollTop += (r.top + r.height / 2) - (sr.top + sr.height / 2);
     } else {
@@ -9232,7 +9238,7 @@ var pvUpdate = null;
     e.preventDefault(); e.stopPropagation();
     const r = area.getBoundingClientRect();
     g = { x: e.clientX, y: e.clientY, l0: r.left, t0: r.top, moved: false, peek: false, id: e.pointerId };
-    g.timer = setTimeout(() => { if (g && !g.moved) { g.peek = true; app.classList.add('pv-big', 'pv-peek'); } }, 380);
+    g.timer = setTimeout(() => { if (g && !g.moved) { g.peek = true; showBig(); } }, 380);
     try { area.setPointerCapture(e.pointerId); } catch (err) { /* 무시 */ }
   }, true);
   area.addEventListener('pointermove', (e) => {
@@ -9248,7 +9254,7 @@ var pvUpdate = null;
     clearTimeout(x.timer);
     swallowClick = Date.now();
     e.stopPropagation();
-    if (x.peek) { app.classList.remove('pv-big', 'pv-peek'); return; }
+    if (x.peek) { setSheet(true); return; }
     if (x.moved) {
       const r = area.getBoundingClientRect();
       const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
@@ -9258,8 +9264,17 @@ var pvUpdate = null;
       update();
       return;
     }
-    app.classList.add('pv-big');
+    showBig();
   };
+  // 메뉴판을 내려서 원래 미리보기로 (작은 창에서 보던 장이 맨 위에 오게)
+  function showBig() {
+    const sr = stage.getBoundingClientRect();
+    const ws = [...stage.querySelectorAll('.page-wrap')];
+    const k = Math.max(0, ws.findIndex((w) => w.getBoundingClientRect().bottom > sr.top + 4));
+    setSheet(false);
+    if (ws.length < 2) return;
+    setTimeout(() => { const w = stage.querySelectorAll('.page-wrap')[k]; if (w) stage.scrollTop += w.getBoundingClientRect().top - stage.getBoundingClientRect().top - 36; }, 380);
+  }
   area.addEventListener('pointerup', end, true);
   area.addEventListener('pointercancel', end, true);
   area.addEventListener('click', (e) => { if (Date.now() - swallowClick < 450 && !e.target.closest('.pv-ctrl')) { e.stopPropagation(); e.preventDefault(); } }, true);
