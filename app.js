@@ -3422,7 +3422,10 @@ function rescale() {
   const first = wraps[0].querySelector('.card');
   // 휴대폰 글 탭의 작은 미리보기 창은 늘 창에 맞춤
   const pvSmall = document.getElementById('app').classList.contains('pv-mini');
-  const s = zoom === 'fit' || pvSmall ? fitScale(first.offsetWidth, first.offsetHeight) : zoom;
+  // 작은 창: 카드 폭을 창 폭에 맞추고 (비율이 정해진 판형은 높이도 넘지 않게), 창 크기는 카드 크기 그대로
+  const PV_W = Math.min(innerWidth * 0.36, 150), PV_H = Math.min(innerHeight * 0.42, 300);
+  let s = zoom === 'fit' ? fitScale(first.offsetWidth, first.offsetHeight) : zoom;
+  if (pvSmall) { s = PV_W / first.offsetWidth; if (state.canvas.ratio !== 'auto') s = Math.min(s, PV_H / first.offsetHeight); }
   currentScale = s;
   wraps.forEach((wrap) => {
     const card = wrap.querySelector('.card');
@@ -3432,6 +3435,13 @@ function rescale() {
     wrap.style.height = Hc * s + 'px';
   });
   $('#zoom-label').textContent = `${Math.round(s * 100)}%`;
+  const area = document.getElementById('canvas-area');
+  if (pvSmall) {
+    const st = $('#stage');
+    const w = Math.ceil(first.offsetWidth * s), hh = Math.ceil(Math.min(first.offsetHeight * s, PV_H, st.scrollHeight)); // 카드 한 장 크기 (여러 장이면 커서가 있는 장으로 넘어감)
+    if (Math.abs(parseFloat(area.style.width || 0) - w) > 1) area.style.width = `${w}px`;
+    if (Math.abs(parseFloat(area.style.height || 0) - hh) > 1) area.style.height = `${hh}px`;
+  } else if (area.style.width || area.style.height) { area.style.width = ''; area.style.height = ''; }
   if (typeof imgBar !== 'undefined' && !imgBar.hidden) placeImgBar();
 }
 function stepZoom(dir) {
@@ -9168,7 +9178,7 @@ var pvUpdate = null;
   function update() {
     if (busy) return;
     busy = true;
-    const on = isMobile() && activeTab === 'write' && sheetOpen();
+    const on = isMobile() && sheetOpen();
     const big = on && app.classList.contains('pv-big');
     const fold = on && !big && !!uiState.pvFold;
     app.classList.toggle('write-mode', on);
@@ -9194,7 +9204,7 @@ var pvUpdate = null;
     .replace(/^\s*[^\s:：]{1,16}\s*[:：]\s*/, '');
   let syncT;
   function syncMini() {
-    if (!app.classList.contains('pv-mini')) return;
+    if (!app.classList.contains('pv-mini') || activeTab !== 'write') return;
     const v = src.value, pos = src.selectionStart || 0;
     const ls = v.lastIndexOf('\n', pos - 1) + 1;
     let le = v.indexOf('\n', pos); if (le < 0) le = v.length;
