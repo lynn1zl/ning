@@ -9353,12 +9353,17 @@ function fmtPopSync() {
     const vv = window.visualViewport;
     const vTop = vv ? vv.offsetTop : 0, vBot = vv ? vv.offsetTop + vv.height : innerHeight;
     // 고른 글자 아래 (휴대폰 기본 복사 메뉴는 보통 위에 뜸), 자리가 없으면 위로
-    // 입력창에서 보이는 부분 안에서만
-    const lo = Math.max(vTop + 8, r.top), hi = Math.min(vBot - 8, r.bottom) - bh;
-    let top = end.y + end.lh + 30;
-    if (top > hi) { const st = caretXY(src, src.selectionStart); top = st.y - bh - 52; }
-    fmtPop.style.top = `${Math.max(lo, Math.min(top, hi))}px`;
-    fmtPop.style.left = `${Math.max(8, Math.min(end.x - bw / 2, innerWidth - bw - 8))}px`;
+    // 사파리는 고른 글자의 파란 바탕 · 손잡이를 모든 화면 위에 그려서, 팝업이 고른 글자에 닿으면 파란 바가 팝업 위로 보임
+    // → 고른 글자와 멀리 떨어진 쪽(화면 위 또는 아래 끝)에 붙임
+    const st = caretXY(src, src.selectionStart);
+    const selTop = st.y - 24, selBot = end.y + end.lh + 34; // 손잡이 · 기본 메뉴 자리까지 여유
+    const roomAbove = selTop - (vTop + 8), roomBelow = (vBot - 8) - selBot;
+    let top;
+    if (roomBelow >= bh) top = vBot - 8 - bh; // 아래 끝
+    else if (roomAbove >= bh) top = vTop + 8; // 위 끝
+    else top = roomBelow >= roomAbove ? vBot - 8 - bh : vTop + 8;
+    fmtPop.style.top = `${top}px`;
+    fmtPop.style.left = `${Math.max(8, (innerWidth - bw) / 2)}px`;
   }, 180);
 }
 src.addEventListener('scroll', () => { if (!fmtPop.hidden) fmtPopSync(); }, { passive: true });
