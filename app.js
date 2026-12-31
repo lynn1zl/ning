@@ -5154,7 +5154,7 @@ const fmtMode = { sel: false, manual: null };
 function paintFmtMode() {
   const bar = $('#fmt-bar');
   if (!bar) return;
-  const m = fmtMode.manual || (fmtMode.sel ? 'fmt' : 'ins');
+  const m = fmtMode.manual || 'ins';
   bar.dataset.mode = m;
   bar.querySelectorAll('.ft-mode-b').forEach((b) => { const on = b.dataset.m === m; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
 }
@@ -5164,8 +5164,8 @@ document.addEventListener('selectionchange', () => {
   if (!ta || document.activeElement !== ta) return;
   const sel = ta.selectionStart !== ta.selectionEnd;
   if (sel === fmtMode.sel) return;
-  fmtMode.sel = sel; fmtMode.manual = null;
-  paintFmtMode();
+  fmtMode.sel = sel;
+  if (typeof fmtPopSync === 'function') fmtPopSync();
 });
 
 
@@ -6348,7 +6348,7 @@ document.body.append(selBar);
 function showSelBar(x, y, touch) {
   const s0 = src.selectionStart, e0 = src.selectionEnd;
   const sel = src.value.slice(s0, e0);
-  if (!sel.trim() || sel.includes('\n')) { selBar.hidden = true; return; }
+  if (isMobile() || !sel.trim() || sel.includes('\n')) { selBar.hidden = true; return; }
   selBar.hidden = false;
   const bw = selBar.offsetWidth, bh = selBar.offsetHeight;
   const top = touch ? y + 26 : y - bh - 12; // 휴대폰은 기본 복사 메뉴와 겹치지 않게 아래로
@@ -9292,3 +9292,76 @@ var pvUpdate = null;
   }
   update();
 })();
+
+
+/* 휴대폰: 입력창에서 글자를 드래그하면 꾸미기 도구(Aa)가 고른 글자 아래에 팝업으로
+   - 도구 줄의 버튼을 그대로 본뜬 것이라 누르면 같은 기능이 실행됨 */
+const fmtPop = h('div', { class: 'fmt-pop-sel', hidden: true, role: 'toolbar', 'aria-label': '고른 글자 꾸미기' });
+document.body.append(fmtPop);
+// textarea 안 글자 위치 (같은 모양의 보이지 않는 칸에 그 자리까지 글을 넣어 잼)
+function caretXY(ta, pos) {
+  const cs = getComputedStyle(ta);
+  const m = document.createElement('div');
+  ['fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'wordSpacing', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'borderTopWidth', 'borderLeftWidth', 'boxSizing', 'textIndent', 'tabSize', 'wordBreak', 'overflowWrap']
+    .forEach((k) => { m.style[k] = cs[k]; });
+  Object.assign(m.style, { position: 'absolute', visibility: 'hidden', whiteSpace: 'pre-wrap', top: '0', left: '-9999px', width: `${ta.clientWidth}px`, borderStyle: 'solid', borderColor: 'transparent' });
+  m.textContent = ta.value.slice(0, pos);
+  const mk = document.createElement('span'); mk.textContent = '\u200b'; m.append(mk);
+  document.body.append(m);
+  const r = ta.getBoundingClientRect();
+  const x = r.left + mk.offsetLeft - ta.scrollLeft, y = r.top + mk.offsetTop - ta.scrollTop, lh = mk.offsetHeight;
+  m.remove();
+  return { x, y, lh };
+}
+function buildFmtPop() {
+  fmtPop.innerHTML = '';
+  const src0 = [...document.querySelectorAll('#fmt-bar .ft-scroll > [data-g="fmt"], #fmt-bar .ft-scroll > [data-g="both"]')];
+  src0.forEach((el) => {
+    if (el.classList.contains('ft-sep')) return;
+    const c = el.cloneNode(true);
+    c.removeAttribute('id'); c.removeAttribute('data-g'); c.style.display = '';
+    const orig = el.matches('button') ? [el] : [...el.querySelectorAll('button')];
+    const copy = c.matches('button') ? [c] : [...c.querySelectorAll('button')];
+    copy.forEach((b, i) => {
+      b.addEventListener('pointerdown', (e) => e.preventDefault()); // 고른 글자 유지
+      b.addEventListener('mousedown', (e) => e.preventDefault());
+      b.addEventListener('click', (e) => {
+        e.preventDefault(); e.stopPropagation();
+        const o = orig[i]; if (!o) return;
+        if (document.activeElement !== src) { try { src.focus({ preventScroll: true }); } catch (err) { src.focus(); } }
+        // 색 · 모양을 고르는 창(▾ · 모자이크 · 메모)은 팝업을 닫고 열기
+        if (o.classList.contains('ft-more') || /모자이크|메모/.test(o.textContent)) fmtPop.hidden = true;
+        o.click();
+        setTimeout(fmtPopSync, 60);
+      });
+    });
+    fmtPop.append(c);
+  });
+}
+let fmtPopT;
+function fmtPopSync() {
+  clearTimeout(fmtPopT);
+  fmtPopT = setTimeout(() => {
+    const popOpen = [...document.querySelectorAll('.pop')].some((x) => !x.hidden && x.getClientRects().length > 0);
+    const has = !popOpen && isMobile() && document.activeElement === src && src.selectionStart !== src.selectionEnd && !!src.value.slice(src.selectionStart, src.selectionEnd).trim();
+    if (!has) { fmtPop.hidden = true; return; }
+    if (fmtPop.hidden || !fmtPop.children.length) buildFmtPop();
+    fmtPop.hidden = false;
+    const r = src.getBoundingClientRect();
+    const end = caretXY(src, src.selectionEnd);
+    const bw = fmtPop.offsetWidth, bh = fmtPop.offsetHeight;
+    const vv = window.visualViewport;
+    const vTop = vv ? vv.offsetTop : 0, vBot = vv ? vv.offsetTop + vv.height : innerHeight;
+    // 고른 글자 아래 (휴대폰 기본 복사 메뉴는 보통 위에 뜸), 자리가 없으면 위로
+    // 입력창에서 보이는 부분 안에서만
+    const lo = Math.max(vTop + 8, r.top), hi = Math.min(vBot - 8, r.bottom) - bh;
+    let top = end.y + end.lh + 30;
+    if (top > hi) { const st = caretXY(src, src.selectionStart); top = st.y - bh - 52; }
+    fmtPop.style.top = `${Math.max(lo, Math.min(top, hi))}px`;
+    fmtPop.style.left = `${Math.max(8, Math.min(end.x - bw / 2, innerWidth - bw - 8))}px`;
+  }, 180);
+}
+src.addEventListener('scroll', () => { if (!fmtPop.hidden) fmtPopSync(); }, { passive: true });
+src.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== src) fmtPop.hidden = true; }, 200));
+document.addEventListener('pointerdown', (e) => { if (!fmtPop.hidden && !fmtPop.contains(e.target) && e.target !== src) fmtPop.hidden = true; });
+if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (!fmtPop.hidden) fmtPopSync(); });

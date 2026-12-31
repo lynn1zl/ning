@@ -2427,3 +2427,12 @@ body.exporting .pv-cur { box-shadow: none !important; }
   .app.kb-open.write-mode .panel { bottom: 0; }
   .app.kb-open.write-mode { --sheet-h: calc(100dvh - var(--appbar-h)) !important; }
 }
+
+/* 휴대폰: 드래그하면 뜨는 꾸미기 팝업 */
+.fmt-pop-sel { position: fixed; z-index: 96; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 1px; padding: 4px; width: max-content; max-width: min(calc(100vw - 16px), 340px);
+  overflow-x: auto; scrollbar-width: none; border-radius: 14px; background: var(--surface);
+  box-shadow: var(--shadow-pop), 0 0 0 1px var(--hair); animation: pop-in .12s var(--ease); }
+.fmt-pop-sel::-webkit-scrollbar { display: none; }
+.fmt-pop-sel[hidden] { display: none; }
+.fmt-pop-sel .ft { height: 36px; min-width: 32px; padding: 0 7px; }
+.fmt-pop-sel .ft-group { flex: none; }
