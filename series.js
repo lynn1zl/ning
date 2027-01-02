@@ -7,7 +7,7 @@
     { path: 'main/', name: '메인트 니니닝!', sub: '자기소개를 한 장으로', color: '#f27b2f', icon: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1.2-3.6 4-5.2 7-5.2s5.8 1.6 7 5.2"/>' },
     { path: 'look/', name: '외관표 니니닝!', sub: '캐릭터 외관 정리', color: '#12b886', icon: '<rect x="5" y="3.5" width="14" height="17" rx="2.5"/><circle cx="12" cy="10" r="3"/><path d="M8 17c.8-1.8 2.2-2.6 4-2.6s3.2.8 4 2.6"/>' },
     { path: 'story/', name: '서사 니니닝!', sub: '페어 서사표', color: '#e64980', icon: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>' },
-    { path: 'frame/', name: '취향표 니니닝!', sub: '최애 이미지 프레임', color: '#7950f2', icon: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><path d="M16.5 19.5s-3-1.9-3-4.2a1.6 1.6 0 0 1 3-.8 1.6 1.6 0 0 1 3 .8c0 2.3-3 4.2-3 4.2z"/>' },
+    { path: 'frame/', name: '이미지 니니닝!', sub: '최애 이미지 프레임', color: '#7950f2', icon: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><path d="M16.5 19.5s-3-1.9-3-4.2a1.6 1.6 0 0 1 3-.8 1.6 1.6 0 0 1 3 .8c0 2.3-3 4.2-3 4.2z"/>' },
   ];
   const here = location.href.split(/[?#]/)[0].replace(/index\.html$/, '');
   const cur = SITES.slice().sort((a, b) => b.path.length - a.path.length).find((s) => here.startsWith(base + s.path)) || SITES[0];

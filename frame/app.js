@@ -42,13 +42,6 @@ Object.assign(ICONS, {
    ========================================================= */
 const BASE_W = 1200; // 카드 가로 픽셀 (세로는 프레임에 맞춰 늘어남)
 const MAX_CELLS = 64;
-// 프레임 고르기 [id, 이름, 종류, 가로, 세로, 첫 칸 크게]
-const PRESETS = [
-  ['2x2', '2×2', 'grid', 2, 2], ['3x2', '3×2', 'grid', 3, 2], ['2x3', '2×3', 'grid', 2, 3], ['3x3', '3×3', 'grid', 3, 3],
-  ['4x3', '4×3', 'grid', 4, 3], ['3x4', '3×4', 'grid', 3, 4], ['4x4', '4×4', 'grid', 4, 4], ['5x4', '5×4', 'grid', 5, 4],
-  ['4x5', '4×5', 'grid', 4, 5], ['5x5', '5×5', 'grid', 5, 5], ['6x6', '6×6', 'grid', 6, 6],
-  ['3x3f', '3×3 대표', 'grid', 3, 3, true], ['4x4f', '4×4 대표', 'grid', 4, 4, true], ['gujeol', '구절판', 'gujeol', 3, 3],
-];
 const CELL_RATIOS = [['11', '1:1', 1], ['34', '3:4', 3 / 4], ['45', '4:5', 4 / 5], ['23', '2:3', 2 / 3], ['43', '4:3', 4 / 3], ['169', '16:9', 16 / 9]];
 // 색 테마 [이름, 바탕, 칸 사이 선, 빈 칸, 글자]
 const THEMES = [
@@ -73,7 +66,8 @@ const FONT_PARAM = {};
 FONTS.forEach(([, l]) => l.forEach(([f, p]) => { FONT_PARAM[f] = p; }));
 
 const uid = () => Math.random().toString(36).slice(2, 10);
-const blankCell = () => ({ img: null, x: 50, y: 50, z: 1, label: '' });
+const blankCell = () => ({ img: null, x: 50, y: 50, z: 1, label: '', br: 100, con: 100, sat: 100, op: 100 });
+const ADJ = [['br', '밝기', 40, 160], ['con', '대비', 40, 160], ['sat', '채도', 0, 200], ['op', '투명도', 0, 100]];
 function defaults() {
   return {
     v: 1,
@@ -236,13 +230,16 @@ const cellName = (i) => (state.frame.kind === 'gujeol' ? GJ[i].name : `${i + 1}�
 
 const card = $('#card');
 const PIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v12M6 12h12"/></svg>';
-const picHTML = (u, x, y, z) => `<img class="pic" src="${u}" alt="" draggable="false" style="object-position:${x}% ${y}%;transform-origin:${x}% ${y}%;transform:scale(${z || 1})">`;
+const picHTML = (u, x, y, z, c = {}) => {
+  const f = [(c.br ?? 100) !== 100 ? `brightness(${c.br}%)` : '', (c.con ?? 100) !== 100 ? `contrast(${c.con}%)` : '', (c.sat ?? 100) !== 100 ? `saturate(${c.sat}%)` : ''].filter(Boolean).join(' ');
+  return `<img class="pic" src="${u}" alt="" draggable="false" style="object-position:${x}% ${y}%;transform-origin:${x}% ${y}%;transform:scale(${z || 1})${f ? `;filter:${f}` : ''}${(c.op ?? 100) !== 100 ? `;opacity:${c.op / 100}` : ''}">`;
+};
 function dims() { return { W: card.offsetWidth || BASE_W, H: card.offsetHeight || BASE_W }; }
 
 function cellInner(i, fs) {
   const c = cellAt(i), u = imgURL(c.img);
   const hintTxt = state.frame.kind === 'gujeol' && i === 0 && state.centerHint ? `<b>${esc(state.centerHint)}</b>` : '';
-  return u ? `<div class="im" data-img="c${i}">${picHTML(u, c.x, c.y, c.z)}</div>`
+  return u ? `<div class="im" data-img="c${i}">${picHTML(u, c.x, c.y, c.z, c)}</div>`
     : `<div class="empty" data-pick="c${i}"><span class="ph-hint">${hintTxt}${PIC}</span></div>`;
 }
 const grip = (i) => `<span class="c-grip stk-ui" data-grip="${i}" title="끌어서 다른 칸과 자리 바꾸기">${icon('grip')}</span>`;
@@ -344,9 +341,14 @@ const UI = {
 };
 const PANES = [
   { id: 'frame', icon: 'grid', label: '프레임', html: () => `${UI.head('프레임')}
-    <div class="section-title"><span>모양</span></div><div class="section"><div class="tiles fr-tiles" id="fr-tiles"></div></div>
-    <div id="grid-opts">${UI.sec('칸', UI.slider('가로 칸 수', 'frame.cols', 1, 8, 1, '칸') + UI.slider('세로 칸 수', 'frame.rows', 1, 8, 1, '칸') + UI.seg('칸 비율', 'frame.ratio', CELL_RATIOS.map(([v, t]) => [v, t])) + UI.sw('첫 칸 크게', 'frame.feature', '최애를 2×2 크기로 크게 넣어요'))}</div>
-    <div id="gj-opts">${UI.sec('구절판', UI.text('가운데 안내 글자', 'centerHint', '최애존') + '<p class="pane-note">가운데 글자는 빈 칸일 때만 보이고, 이미지로 저장할 때는 빠져요.</p>')}</div>
+    <div class="section-title"><span>① 종류</span></div><div class="section"><div class="kind-tiles" id="kind-tiles"></div></div>
+    <div id="grid-opts">
+      <div class="section-title"><span>② 칸 개수</span><b class="sec-val" id="gp-val"></b></div>
+      <div class="section"><div class="gp-wrap"><div class="gp" id="gp" role="grid" aria-label="칸 개수 고르기"></div></div><p class="pane-note">가로 · 세로로 원하는 만큼 눌러서 골라요.</p></div>
+      <div class="section-title"><span>③ 배치</span></div><div class="section"><div class="tiles lay-tiles" id="lay-tiles"></div></div>
+      <div class="section-title"><span>④ 칸 모양</span></div><div class="section"><div class="tiles ratio-tiles" id="ratio-tiles"></div></div>
+    </div>
+    <div id="gj-opts">${UI.sec('② 가운데 안내 글자', UI.text('', 'centerHint', '최애존') + '<p class="pane-note">빈 칸일 때만 보이고, 이미지로 저장할 때는 빠져요.</p>')}</div>
     ${UI.sec('저장 화질', UI.seg('배율', 'scale', [['1', '1×'], ['2', '2×'], ['3', '3×']], true))}` },
   { id: 'photos', icon: 'image', label: '사진', html: () => `${UI.head('사진')}
     <div class="picks" style="padding:2px 2px 12px"><button type="button" class="chip" data-act="multi"><span data-icon="plus"></span>여러 장 한 번에 넣기</button></div>
@@ -487,6 +489,8 @@ const cswapEnd = () => {
 addEventListener('pointerup', cswapEnd);
 addEventListener('pointercancel', cswapEnd);
 /* ---------- 목록 ---------- */
+const adjOpen = new Set();
+document.addEventListener('toggle', (e) => { const d = e.target; if (d.classList && d.classList.contains('adj')) { if (d.open) adjOpen.add(+d.dataset.i); else adjOpen.delete(+d.dataset.i); } }, true);
 function renderCells() {
   const n = cellCount();
   $('#c-count').textContent = `사진 ${state.cells.slice(0, n).filter((c) => c.img).length} / ${n}`;
@@ -497,29 +501,54 @@ function renderCells() {
       <div class="gfields">
         <div class="ghead"><span class="gnum">${cellName(i)}${state.frame.kind === 'gujeol' && i === 0 ? ' · 최애' : ''}</span>${u ? `<button type="button" class="icon-btn sm danger" data-act="c-del" data-i="${i}" aria-label="사진 지우기">${icon('trash')}</button>` : ''}</div>
         <input class="input sm" type="text" data-k="cells.${i}.label" placeholder="이름 (선택)">
-        ${u ? `<div class="gpos"><span>확대</span><input type="range" class="slider" min="1" max="4" step="0.01" data-k="cells.${i}.z" aria-label="확대"></div>` : ''}
+        ${u ? `<div class="gpos"><span>확대</span><input type="range" class="slider" min="1" max="4" step="0.01" data-k="cells.${i}.z" aria-label="확대"></div>
+        <details class="adj" data-i="${i}"${adjOpen.has(i) ? ' open' : ''}><summary>사진 보정${ADJ.some(([k]) => (c[k] ?? 100) !== 100) ? '<i class="adj-dot"></i>' : ''}</summary>
+          <div class="gpos">${ADJ.map(([k, n, mn, mx]) => `<span>${n}</span><input type="range" class="slider" min="${mn}" max="${mx}" step="1" data-k="cells.${i}.${k}" aria-label="${n}">`).join('')}</div>
+          <button type="button" class="link-btn adj-reset" data-act="adj-reset" data-i="${i}">처음대로</button></details>` : ''}
       </div></div>`;
   }).join('');
   syncIn($('#c-list'));
 }
-function tilePV(p) {
-  const [, , kind, c, r, feat] = p;
-  if (kind === 'gujeol') return `<span class="fr-pv"><svg viewBox="0 0 100 100" aria-hidden="true">${GJ.map((g) => `<polygon points="${g.pts.map((q) => q.join(',')).join(' ')}"/>`).join('')}</svg></span>`;
+const GP_MAX = 8;
+const gjSVG = () => `<svg viewBox="0 0 100 100" aria-hidden="true">${GJ.map((g, i) => `<polygon points="${g.pts.map((q) => q.join(',')).join(' ')}"${i === 0 ? ' class="c0"' : ''}/>`).join('')}</svg>`;
+function gridPV(c, r, feat, ar = 1) {
   const cells = [];
   for (let y = 0; y < r; y++) for (let x = 0; x < c; x++) {
     if (feat && ((x === 1 && y === 0) || (x === 0 && y === 1) || (x === 1 && y === 1))) continue;
     const big = feat && x === 0 && y === 0;
-    cells.push(`<i style="grid-column:${x + 1} / span ${big ? 2 : 1};grid-row:${y + 1} / span ${big ? 2 : 1}"></i>`);
+    cells.push(`<i class="${big ? 'c0' : ''}" style="grid-column:${x + 1} / span ${big ? 2 : 1};grid-row:${y + 1} / span ${big ? 2 : 1}"></i>`);
   }
-  return `<span class="fr-pv"><span class="fr-g" style="grid-template-columns:repeat(${c},1fr);grid-template-rows:repeat(${r},1fr);aspect-ratio:${c}/${r}">${cells.join('')}</span></span>`;
+  return `<span class="fr-g" style="grid-template-columns:repeat(${c},1fr);grid-template-rows:repeat(${r},1fr);aspect-ratio:${c * ar}/${r}">${cells.join('')}</span>`;
 }
 function renderFrame() {
-  const f = state.frame;
-  $('#fr-tiles').innerHTML = PRESETS.map((p) => `<button type="button" class="tile${f.preset === p[0] ? ' on' : ''}" data-act="preset" data-p="${p[0]}">${tilePV(p)}<span>${p[1]}</span></button>`).join('');
-  $('#grid-opts').hidden = f.kind !== 'grid';
-  $('#gj-opts').hidden = f.kind !== 'gujeol';
-  syncIn($('#grid-opts'));
+  const f = state.frame, isG = f.kind === 'grid';
+  $('#kind-tiles').innerHTML = [
+    ['grid', '바둑판', '칸 수를 마음대로', `<span class="fr-pv">${gridPV(3, 3, false)}</span>`],
+    ['gujeol', '구절판', '가운데 최애 + 둘레 8칸', `<span class="fr-pv">${gjSVG()}</span>`],
+  ].map(([k, n, sub, pv]) => `<button type="button" class="kind-tile${f.kind === k ? ' on' : ''}" data-act="kind" data-k="${k}" aria-pressed="${f.kind === k}">${pv}<span class="kt-txt"><b>${n}</b><small>${sub}</small></span></button>`).join('');
+  $('#grid-opts').hidden = !isG;
+  $('#gj-opts').hidden = isG;
+  if (isG) {
+    let h = '';
+    for (let r = 1; r <= GP_MAX; r++) for (let c = 1; c <= GP_MAX; c++) h += `<button type="button" class="gp-c${c <= f.cols && r <= f.rows ? ' on' : ''}" data-act="gp" data-c="${c}" data-r="${r}" aria-label="${c} × ${r}"></button>`;
+    $('#gp').innerHTML = h;
+    $('#gp-val').textContent = `가로 ${f.cols} × 세로 ${f.rows} · ${cellCount()}칸`;
+    const canFeat = f.cols >= 2 && f.rows >= 2;
+    if (!canFeat && f.feature) f.feature = false;
+    $('#lay-tiles').innerHTML = [[false, '모두 같게'], [true, '첫 칸 크게']].map(([v, n]) => `<button type="button" class="tile${!!f.feature === v ? ' on' : ''}" data-act="feat" data-v="${v}"${v && !canFeat ? ' disabled title="가로 · 세로가 2칸 이상일 때 쓸 수 있어요"' : ''}><span class="fr-pv">${gridPV(Math.max(f.cols, v ? 2 : 1), Math.max(f.rows, v ? 2 : 1), v && canFeat)}</span><span>${n}</span></button>`).join('');
+    $('#ratio-tiles').innerHTML = CELL_RATIOS.map(([id, n, ar]) => { const w = ar >= 1 ? 30 : Math.round(30 * ar), hh = ar >= 1 ? Math.round(30 / ar) : 30; return `<button type="button" class="tile${f.ratio === id ? ' on' : ''}" data-act="ratio" data-v="${id}"><span class="fr-pv"><i class="rt" style="width:${w}px;height:${hh}px"></i></span><span>${n}</span></button>`; }).join('');
+  }
+  syncIn($('#gj-opts'));
 }
+// 칸 개수 고르기: 마우스를 올리면 고를 범위를 미리 보여 줌
+document.addEventListener('pointerover', (e) => {
+  const b = e.target.closest && e.target.closest('.gp-c'); const gp = $('#gp'); if (!gp) return;
+  if (!b) { if (!gp.matches(':hover')) { gp.classList.remove('hov'); gp.querySelectorAll('.hv').forEach((x) => x.classList.remove('hv')); $('#gp-val').textContent = `가로 ${state.frame.cols} × 세로 ${state.frame.rows} · ${cellCount()}칸`; } return; }
+  const c = +b.dataset.c, r = +b.dataset.r;
+  gp.classList.add('hov');
+  gp.querySelectorAll('.gp-c').forEach((x) => x.classList.toggle('hv', +x.dataset.c <= c && +x.dataset.r <= r));
+  $('#gp-val').textContent = `가로 ${c} × 세로 ${r} · ${c * r}칸`;
+});
 function renderColor() {
   const st = state.style;
   $('#th-tiles').innerHTML = THEMES.map(([n, bg, gp, em, ink], i) => `<button type="button" class="tile${st.theme === i ? ' on' : ''}" data-act="theme" data-t="${i}"><span class="th-pv" style="background:${bg}"><i style="background:${em};outline:2px solid ${gp}"></i><i style="background:${em};outline:2px solid ${gp}"></i><i style="background:${em};outline:2px solid ${gp}"></i><b style="background:${ink}"></b></span><span>${n}</span></button>`).join('');
@@ -592,8 +621,6 @@ panel.addEventListener('input', (e) => {
   setPath(state, t.dataset.k, v);
   if (t.type === 'range' || t.type === 'color') syncControl(t);
   const k = t.dataset.k;
-  if (k === 'frame.cols' || k === 'frame.rows') { state.frame.preset = ''; renderFrame(); renderCells(); }
-  if (k === 'frame.feature') { state.frame.preset = ''; renderFrame(); renderCells(); }
   if (/^style\.(bg|gapColor|empty|ink)$/.test(k)) state.style.theme = -1;
   schedule();
 });
@@ -614,11 +641,12 @@ panel.addEventListener('click', (e) => {
   if (pick) { openPickMenu(pick.dataset.pick, pick); return; }
   const b = e.target.closest('[data-act]'); if (!b) return;
   const a = b.dataset.act;
-  if (a === 'preset') {
-    const p = PRESETS.find((x) => x[0] === b.dataset.p);
-    Object.assign(state.frame, { preset: p[0], kind: p[2], cols: p[3], rows: p[4], feature: !!p[5] });
-    renderFrame(); renderCells();
-  } else if (a === 'theme') {
+  if (a === 'kind') { state.frame.kind = b.dataset.k; renderFrame(); renderCells(); }
+  else if (a === 'gp') { Object.assign(state.frame, { cols: +b.dataset.c, rows: +b.dataset.r }); renderFrame(); renderCells(); }
+  else if (a === 'feat') { state.frame.feature = b.dataset.v === 'true'; renderFrame(); renderCells(); }
+  else if (a === 'ratio') { state.frame.ratio = b.dataset.v; renderFrame(); }
+  else if (a === 'adj-reset') { const c = cellAt(+b.dataset.i); Object.assign(c, { br: 100, con: 100, sat: 100, op: 100 }); syncIn(b.closest('.adj')); }
+  else if (a === 'theme') {
     const t = THEMES[+b.dataset.t];
     Object.assign(state.style, { theme: +b.dataset.t, bg: t[1], gapColor: t[2], empty: t[3], ink: t[4] });
     syncIn($('#panel')); renderColor();
@@ -646,7 +674,7 @@ function openPickMenu(target, anchor) {
   const has = hasImage(target);
   pickMenu.innerHTML = `<button type="button" data-pm="file">${icon('image')}<span>${has ? '다른 파일로 바꾸기' : '파일에서 고르기'}<small>여러 장을 고르면 다음 빈 칸에 차례로 들어가요</small></span></button>
     <button type="button" data-pm="link">${icon('link')}<span>링크로 넣기</span></button>
-    ${has ? `<div class="menu-sep"></div><button type="button" data-pm="del" class="danger">${icon('trash')}<span>사진 지우기</span></button>` : ''}`;
+    ${has ? `<button type="button" data-pm="adj">${icon('palette')}<span>사진 보정<small>밝기 · 대비 · 채도 · 투명도</small></span></button><div class="menu-sep"></div><button type="button" data-pm="del" class="danger">${icon('trash')}<span>사진 지우기</span></button>` : ''}`;
   pickMenu.hidden = false;
   const r = anchor.getBoundingClientRect(), mw = pickMenu.offsetWidth, mh = pickMenu.offsetHeight;
   let left = r.left + r.width / 2 - mw / 2, top = r.top + r.height / 2 - 20;
@@ -661,6 +689,13 @@ pickMenu.addEventListener('click', (e) => {
   const t = pickMenuTarget; closePickMenu();
   if (b.dataset.pm === 'file') pickImage(t);
   else if (b.dataset.pm === 'link') imageFromLink(t);
+  else if (b.dataset.pm === 'adj') {
+    const i = cellIdx(t); adjOpen.add(i);
+    if (!isMobile() || !app.classList.contains('sheet-open') || curPane !== 'photos') setPane('photos', true);
+    if (curPane !== 'photos') setPane('photos', false);
+    renderCells();
+    setTimeout(() => { const d = $(`#c-list .adj[data-i="${i}"]`); if (d) d.closest('.gitem').scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 360);
+  }
   else { cellAt(cellIdx(t)).img = null; renderCells(); schedule(); }
 });
 document.addEventListener('pointerdown', (e) => { if (!pickMenu.hidden && !e.target.closest('#pickmenu')) closePickMenu(); }, true);
@@ -840,8 +875,8 @@ async function renderBlob() {
 function fileBase() {
   const d = new Date();
   const date = `${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
-  const title = (state.title.text.trim() || '취향표').replace(/[\\/:*?"<>|\n\r\t]+/g, ' ').trim().slice(0, 40);
-  return `[취향표닝]${title}_${date}`;
+  const title = (state.title.text.trim() || '이미지').replace(/[\\/:*?"<>|\n\r\t]+/g, ' ').trim().slice(0, 40);
+  return `[이미지닝]${title}_${date}`;
 }
 
 function download(blob, name) {
