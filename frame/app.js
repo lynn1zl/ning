@@ -57,7 +57,7 @@ const THEMES = [
 ];
 const PATTERNS = [['none', '없음'], ['dots', '도트'], ['grid', '모눈'], ['check', '체크'], ['stripe', '사선'], ['heart', '하트'], ['star', '별']];
 const FONTS = [
-  ['고딕 · 돋움', [['Pretendard', '', '프리텐다드'], ['Noto Sans KR', 'Noto+Sans+KR:wght@400;500;700;900', '본고딕 (Noto Sans KR)'], ['Gothic A1', 'Gothic+A1:wght@400;600;800', '고딕 A1'], ['Gowun Dodum', 'Gowun+Dodum', '고운돋움'], ['Nanum Gothic', 'Nanum+Gothic:wght@400;700;800', '나눔고딕'], ['Orbit', 'Orbit', '오르빗']]],
+  ['고딕 · 돋움', [['Pretendard', '', '프리텐다드'], ['Paperlogy', 'https://cdn.jsdelivr.net/gh/fonts-archive/Paperlogy@d73efc3cd471a7faf198f39b1783b14da13dd7c4/subsets/Paperlogy-dynamic-subset.css', '페이퍼로지'], ['Noto Sans KR', 'Noto+Sans+KR:wght@400;500;700;900', '본고딕 (Noto Sans KR)'], ['Gothic A1', 'Gothic+A1:wght@400;600;800', '고딕 A1'], ['Gowun Dodum', 'Gowun+Dodum', '고운돋움'], ['Nanum Gothic', 'Nanum+Gothic:wght@400;700;800', '나눔고딕'], ['Orbit', 'Orbit', '오르빗']]],
   ['명조 · 바탕', [['Nanum Myeongjo', 'Nanum+Myeongjo:wght@400;700;800', '나눔명조'], ['Noto Serif KR', 'Noto+Serif+KR:wght@400;600;700', '본명조 (Noto Serif KR)'], ['Gowun Batang', 'Gowun+Batang:wght@400;700', '고운바탕'], ['Hahmlet', 'Hahmlet:wght@400;600;800', '함렛'], ['Song Myung', 'Song+Myung', '송명']]],
   ['디스플레이', [['Black Han Sans', 'Black+Han+Sans', '검은고딕'], ['Do Hyeon', 'Do+Hyeon', '도현'], ['Jua', 'Jua', '주아'], ['Dongle', 'Dongle:wght@400;700', '동글'], ['Chewy', 'Chewy', 'Chewy (영문)'], ['Bebas Neue', 'Bebas+Neue', 'Bebas Neue (영문)']]],
   ['손글씨', [['Gaegu', 'Gaegu:wght@400;700', '개구'], ['Hi Melody', 'Hi+Melody', '하이멜로디'], ['Nanum Pen Script', 'Nanum+Pen+Script', '나눔손글씨 펜'], ['Poor Story', 'Poor+Story', '푸어스토리'], ['Yeon Sung', 'Yeon+Sung', '연성']]],
@@ -181,7 +181,7 @@ function ensureFont(f) {
   loadedFonts.add(f);
   const l = document.createElement('link');
   l.rel = 'stylesheet'; l.crossOrigin = 'anonymous';
-  l.href = `https://fonts.googleapis.com/css2?family=${FONT_PARAM[f]}&display=swap`;
+  l.href = /^https:/.test(FONT_PARAM[f]) ? FONT_PARAM[f] : `https://fonts.googleapis.com/css2?family=${FONT_PARAM[f]}&display=swap`;
   l.onload = () => document.fonts && document.fonts.ready.then(() => render());
   document.head.appendChild(l);
 }
@@ -852,7 +852,7 @@ async function buildFontCSS() {
   for (const ch of card.textContent) codes.add(ch.codePointAt(0));
   const out = [], jobs = [];
   for (const sh of document.styleSheets) {
-    if (!sh.href || !/fonts\.googleapis|pretendard/.test(sh.href)) continue;
+    if (!sh.href || !/fonts\.googleapis|pretendard|fonts-archive/.test(sh.href)) continue;
     let rules; try { rules = sh.cssRules; } catch (e) { continue; }
     for (const r of rules) {
       if (!(r instanceof CSSFontFaceRule)) continue;
