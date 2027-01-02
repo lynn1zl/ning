@@ -66,7 +66,7 @@ const FONT_PARAM = {};
 FONTS.forEach(([, l]) => l.forEach(([f, p]) => { FONT_PARAM[f] = p; }));
 
 const uid = () => Math.random().toString(36).slice(2, 10);
-const blankCell = () => ({ img: null, x: 50, y: 50, z: 1, label: '', genre: '', br: 100, con: 100, sat: 100, op: 100 });
+const blankCell = () => ({ img: null, x: 50, y: 50, z: 1, label: '', genre: '', flip: false, br: 100, con: 100, sat: 100, op: 100 });
 const ADJ = [['br', '밝기', 40, 160], ['con', '대비', 40, 160], ['sat', '채도', 0, 200], ['op', '투명도', 0, 100]];
 function defaults() {
   return {
@@ -74,8 +74,8 @@ function defaults() {
     frame: { kind: 'grid', preset: '3x3', cols: 3, rows: 3, ratio: '11', feature: false },
     cells: Array.from({ length: 9 }, blankCell),
     title: { show: true, text: '', sub: '', pos: 'top', align: 'center', size: 56, font: 'Pretendard' },
-    label: { show: 'below', size: 100, font: 'Pretendard' },
-    style: { theme: 0, bg: '#ffffff', gapColor: '#ffffff', empty: '#eceef2', ink: '#191f28', gap: 12, pad: 56, outer: false, radius: 0,
+    label: { show: 'below', size: 100, font: 'Pretendard', num: false },
+    style: { theme: 0, bg: '#ffffff', gapColor: '#ffffff', empty: '#eceef2', ink: '#191f28', gap: 12, pad: 56, outer: false, outerW: 0, radius: 0,
       pattern: 'none', patFg: '#e5e8eb', patSize: 36 },
     centerHint: '최애존',
     stickers: [],
@@ -92,6 +92,9 @@ function normalize(o) {
   const d = merge(defaults(), o || {});
   if (!Array.isArray(d.cells)) d.cells = [];
   d.cells = d.cells.map((c) => ({ ...blankCell(), ...(c || {}) }));
+  // 예전 '바깥 테두리' 켜기 → 테두리 두께
+  if (d.style.outer && !d.style.outerW) { d.style.outerW = d.style.gap || 12; }
+  d.style.outer = false;
   return d;
 }
 
@@ -235,15 +238,16 @@ const card = $('#card');
 const PIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v12M6 12h12"/></svg>';
 const picHTML = (u, x, y, z, c = {}) => {
   const f = [(c.br ?? 100) !== 100 ? `brightness(${c.br}%)` : '', (c.con ?? 100) !== 100 ? `contrast(${c.con}%)` : '', (c.sat ?? 100) !== 100 ? `saturate(${c.sat}%)` : ''].filter(Boolean).join(' ');
-  return `<img class="pic" src="${u}" alt="" draggable="false" style="object-position:${x}% ${y}%;transform-origin:${x}% ${y}%;transform:scale(${z || 1})${f ? `;filter:${f}` : ''}${(c.op ?? 100) !== 100 ? `;opacity:${c.op / 100}` : ''}">`;
+  return `<img class="pic" src="${u}" alt="" draggable="false" style="object-position:${x}% ${y}%;transform-origin:${x}% ${y}%;transform:scale(${c.flip ? -(z || 1) : (z || 1)}, ${z || 1})${f ? `;filter:${f}` : ''}${(c.op ?? 100) !== 100 ? `;opacity:${c.op / 100}` : ''}">`;
 };
 function dims() { return { W: card.offsetWidth || BASE_W, H: card.offsetHeight || BASE_W }; }
 
 function cellInner(i, fs) {
   const c = cellAt(i), u = imgURL(c.img);
+  const num = state.label.num ? `<span class="c-num">${i + 1}</span>` : '';
   const hintTxt = state.frame.kind === 'gujeol' && i === 0 && state.centerHint ? `<b>${esc(state.centerHint)}</b>` : '';
-  return u ? `<div class="im" data-img="c${i}">${picHTML(u, c.x, c.y, c.z, c)}</div>`
-    : `<div class="empty" data-pick="c${i}"><span class="ph-hint">${hintTxt}${PIC}</span></div>`;
+  return (u ? `<div class="im" data-img="c${i}">${picHTML(u, c.x, c.y, c.z, c)}</div>`
+    : `<div class="empty" data-pick="c${i}"><span class="ph-hint">${hintTxt}${PIC}</span></div>`) + num;
 }
 const grip = (i) => `<span class="c-grip stk-ui" data-grip="${i}" title="끌어서 다른 칸과 자리 바꾸기">${icon('grip')}</span>`;
 
@@ -258,7 +262,8 @@ function render() {
   Object.entries({ '--bg': st.bg, '--ink': st.ink, '--sub': sub, '--empty': st.empty, '--gapc': st.gapColor, '--gap': gap + 'px', '--pad': pad + 'px',
     '--rad': st.radius + 'px', '--fT': stack(T.font), '--fL': stack(L.font), '--tsz': T.size + 'px', '--talign': T.align,
     '--hint': lum(st.empty) > .5 ? 'rgba(0,0,0,.28)' : 'rgba(255,255,255,.4)' }).forEach(([k, v]) => card.style.setProperty(k, v));
-  card.className = `k-${f.kind} lb-${L.show}${st.outer ? ' outer' : ''}`;
+  card.className = `k-${f.kind} lb-${L.show}${st.outerW > 0 ? ' outer' : ''}`;
+  card.style.setProperty('--ow', (st.outerW || 0) + 'px');
 
   const n = cellCount();
   const hasTitle = T.show && (T.text.trim() || T.sub.trim());
@@ -272,7 +277,7 @@ function render() {
       <polygon points="${GJ[0].pts.map((p) => p.join(',')).join(' ')}" fill="none" stroke="${st.gapColor}" stroke-width="${sw}" stroke-linejoin="round"/>
       ${[[GJ_E, 0, GJ_B, GJ_A], [100 - GJ_E, 0, 100 - GJ_B, GJ_A], [100, GJ_E, 100 - GJ_A, GJ_B], [100, 100 - GJ_E, 100 - GJ_A, 100 - GJ_B], [100 - GJ_E, 100, 100 - GJ_B, 100 - GJ_A], [GJ_E, 100, GJ_B, 100 - GJ_A], [0, 100 - GJ_E, GJ_A, 100 - GJ_B], [0, GJ_E, GJ_A, GJ_B]]
         .map(([a, b, c, d]) => `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="${st.gapColor}" stroke-width="${sw}"/>`).join('')}
-      ${st.outer ? `<rect x="0" y="0" width="100" height="100" fill="none" stroke="${st.gapColor}" stroke-width="${(sw * 2).toFixed(3)}"/>` : ''}
+      ${st.outerW > 0 ? `<rect x="0" y="0" width="100" height="100" fill="none" stroke="${st.gapColor}" stroke-width="${(st.outerW / S * 200).toFixed(3)}"/>` : ''}
     </svg>`;
     body = `<div class="gj" style="width:${S}px;height:${S}px">${GJ.map((g, i) => `<div class="cell gj-c" data-drop="c${i}" data-i="${i}" style="left:${g.l}%;top:${g.t}%;width:${g.w}%;height:${g.h}%;clip-path:${g.clip};-webkit-clip-path:${g.clip}">${cellInner(i)}</div>`).join('')}
       ${lines}
@@ -281,7 +286,7 @@ function render() {
     </div>`;
   } else {
     const feat = f.feature && f.cols >= 2 && f.rows >= 2;
-    const cw = (inner - (st.outer ? gap * 2 : 0) - gap * (f.cols - 1)) / f.cols;
+    const cw = (inner - (st.outerW || 0) * 2 - gap * (f.cols - 1)) / f.cols;
     const lfs = Math.max(13, Math.round(Math.min(cw * 0.1, 40) * L.size / 100));
     const r = ratioOf(f.ratio);
     let cells = '';
@@ -292,7 +297,7 @@ function render() {
       const lb = L.show !== 'none' && hasLb(c) ? `<figcaption style="font-size:${big ? lfs * 1.3 : lfs}px">${L.show === 'below' && anyGenre && !(c.genre || '').trim() ? '<small class="lb-g nil">&nbsp;</small>' : ''}${lbHTML(c)}</figcaption>` : (L.show === 'below' && anyLabel ? `<figcaption class="nil" style="font-size:${lfs}px">&nbsp;</figcaption>` : '');
       cells += `<figure class="cell${big ? ' big' : ''}" data-drop="c${i}" data-i="${i}"><div class="box"${big ? '' : ` style="aspect-ratio:${r}"`}>${cellInner(i)}${n > 1 ? grip(i) : ''}</div>${lb}</figure>`;
     }
-    body = `<div class="grid" style="grid-template-columns:repeat(${f.cols},minmax(0,1fr));${L.show !== 'below' || st.outer ? `background:${st.gapColor}` : ''}">${cells}</div>`;
+    body = `<div class="grid" style="grid-template-columns:repeat(${f.cols},minmax(0,1fr));${L.show !== 'below' || st.outerW > 0 ? `background:${st.gapColor}` : ''}">${cells}</div>`;
   }
   const frameBox = `<div class="frm">${body}</div>`;
   card.innerHTML = `<div class="bg" style="background:${bg.replace(/"/g, '&quot;')}"></div><div class="content">${T.pos === 'bottom' ? frameBox + head : head + frameBox}</div>`;
@@ -353,18 +358,19 @@ const PANES = [
       <div class="section-title"><span>④ 칸 모양</span></div><div class="section"><div class="tiles ratio-tiles" id="ratio-tiles"></div></div>
     </div>
     <div id="gj-opts">${UI.sec('② 가운데 안내 글자', UI.text('', 'centerHint', '최애존') + '<p class="pane-note">빈 칸일 때만 보이고, 이미지로 저장할 때는 빠져요.</p>')}</div>
+    ${UI.sec('여백 · 간격', UI.slider('바깥 여백', 'style.pad', 0, 200, 2, 'px') + UI.slider('칸 사이 간격', 'style.gap', 0, 60, 1, 'px') + UI.slider('테두리 두께', 'style.outerW', 0, 60, 1, 'px') + UI.slider('모서리 둥글기', 'style.radius', 0, 60, 1, 'px') + '<p class="pane-note">간격 · 테두리 색은 ‘색’ 탭의 ‘칸 사이 선’에서 바꿔요.</p>')}
     ${UI.sec('저장 화질', UI.seg('배율', 'scale', [['1', '1×'], ['2', '2×'], ['3', '3×']], true))}` },
   { id: 'photos', icon: 'image', label: '사진', html: () => `${UI.head('사진')}
-    <div class="picks" style="padding:2px 2px 12px"><button type="button" class="chip" data-act="multi"><span data-icon="plus"></span>여러 장 한 번에 넣기</button></div>
+    <div class="picks" style="padding:2px 2px 12px"><button type="button" class="chip" data-act="multi"><span data-icon="plus"></span>여러 장 한 번에 넣기</button><button type="button" class="chip" data-act="c-clear"><span data-icon="trash"></span>사진 모두 지우기</button></div>
     <div class="section-title"><span id="c-count"></span></div><div class="section" id="c-list"></div>` },
   { id: 'text', icon: 'type', label: '글자', html: () => `${UI.head('글자')}
     ${UI.sec('제목', UI.text('제목', 'title.text', '예) 나의 최애들') + UI.text('부제목', 'title.sub', '예) @아이디 · 2027') + UI.seg('위치', 'title.pos', [['top', '위'], ['bottom', '아래']]) + UI.seg('정렬', 'title.align', [['left', '왼쪽'], ['center', '가운데'], ['right', '오른쪽']]) + UI.slider('크기', 'title.size', 24, 120, 1, 'px') + UI.font('제목 글꼴', 'title.font', '제목 · 부제목'), '', UI.secSw('title.show', '제목 보이기'))}
-    ${UI.sec('이름표', UI.seg('표시', 'label.show', [['below', '사진 아래'], ['over', '사진 위'], ['none', '숨김']]) + UI.slider('크기', 'label.size', 50, 200, 1, '%') + UI.font('이름표 글꼴', 'label.font', '사진마다 적는 장르 · 이름') + '<p class="pane-note">장르와 이름은 ‘사진’ 탭에서 칸마다 적어요.</p>')}` },
+    ${UI.sec('이름표', UI.seg('표시', 'label.show', [['below', '사진 아래'], ['over', '사진 위'], ['none', '숨김']]) + UI.slider('크기', 'label.size', 50, 200, 1, '%') + UI.sw('칸 번호', 'label.num', '칸 왼쪽 위에 1, 2, 3… 순위 번호를 넣어요') + UI.font('이름표 글꼴', 'label.font', '사진마다 적는 장르 · 이름') + '<p class="pane-note">장르와 이름은 ‘사진’ 탭에서 칸마다 적어요.</p>')}` },
   { id: 'color', icon: 'palette', label: '색', html: () => `${UI.head('색')}
     <div class="section-title"><span>테마</span></div><div class="section"><div class="tiles th-tiles" id="th-tiles"></div></div>
-    ${UI.sec('색', UI.color('바탕', 'style.bg') + UI.color('칸 사이 선', 'style.gapColor') + UI.color('빈 칸', 'style.empty') + UI.color('글자', 'style.ink'))}
+    ${UI.sec('색', UI.color('바탕', 'style.bg') + UI.color('칸 사이 선 · 테두리', 'style.gapColor') + UI.color('빈 칸', 'style.empty') + UI.color('글자', 'style.ink'))}
     <div class="section-title"><span>바탕 무늬</span></div><div class="section"><div class="tiles pats" id="pat-tiles"></div><div id="pat-opts">${UI.color('무늬 색', 'style.patFg')}${UI.slider('무늬 크기', 'style.patSize', 16, 96, 2, 'px')}</div></div>
-    ${UI.sec('모양', UI.slider('칸 사이 간격', 'style.gap', 0, 40, 1, 'px') + UI.slider('바깥 여백', 'style.pad', 0, 160, 2, 'px') + UI.slider('모서리 둥글기', 'style.radius', 0, 60, 1, 'px') + UI.sw('바깥 테두리', 'style.outer', '프레임 둘레에도 칸 사이 선을 둘러요'))}` },
+` },
   { id: 'deco', icon: 'sticker', label: '스티커', html: () => `${UI.head('스티커')}
     <div class="section-title"><span>기본 스티커</span></div><div class="section"><div class="stk-lib" id="stk-lib"></div></div>
     <div class="section-title"><span>올린 스티커</span></div><div class="section" id="stk-list"></div>
@@ -426,7 +432,7 @@ addEventListener('pointermove', (e) => {
   if (!drag.moved && Math.hypot(dx, dy) < 4) return;
   drag.moved = true; card.style.cursor = 'grabbing';
   const z = drag.c.z || 1;
-  drag.c.x = Math.round(clamp(drag.x0 - dx / drag.w * 100 / z * 1.6, 0, 100));
+  drag.c.x = Math.round(clamp(drag.x0 - (drag.c.flip ? -dx : dx) / drag.w * 100 / z * 1.6, 0, 100));
   drag.c.y = Math.round(clamp(drag.y0 - dy / drag.h * 100 / z * 1.6, 0, 100));
   schedule();
 });
@@ -503,7 +509,7 @@ function renderCells() {
     return `<div class="gitem" data-drop-row="c${i}">
       <button type="button" class="gthumb" data-pick="c${i}" style="${u ? `background-image:url(&quot;${u}&quot;);background-position:${c.x}% ${c.y}%` : ''}" aria-label="${cellName(i)} 칸 사진 넣기">${u ? '' : icon('image')}</button>
       <div class="gfields">
-        <div class="ghead"><span class="gnum">${cellName(i)}${state.frame.kind === 'gujeol' && i === 0 ? ' · 최애' : ''}</span>${u ? `<button type="button" class="icon-btn sm danger" data-act="c-del" data-i="${i}" aria-label="사진 지우기">${icon('trash')}</button>` : ''}</div>
+        <div class="ghead"><span class="gnum">${cellName(i)}${state.frame.kind === 'gujeol' && i === 0 ? ' · 최애' : ''}</span>${u ? `<span class="lbtns"><button type="button" class="icon-btn sm${c.flip ? ' on' : ''}" data-act="c-flip" data-i="${i}" aria-label="좌우 반전" title="좌우 반전">${icon('swap')}</button><button type="button" class="icon-btn sm danger" data-act="c-del" data-i="${i}" aria-label="사진 지우기">${icon('trash')}</button></span>` : ''}</div>
         <div class="lb-in"><input class="input sm" type="text" data-k="cells.${i}.genre" placeholder="장르 (선택)" aria-label="장르"><input class="input sm" type="text" data-k="cells.${i}.label" placeholder="이름 (선택)" aria-label="이름"></div>
         ${u ? `<div class="gpos"><span>확대</span><input type="range" class="slider" min="1" max="4" step="0.01" data-k="cells.${i}.z" aria-label="확대"></div>
         <details class="adj" data-i="${i}"${adjOpen.has(i) ? ' open' : ''}><summary>사진 보정${ADJ.some(([k]) => (c[k] ?? 100) !== 100) ? '<i class="adj-dot"></i>' : ''}</summary>
@@ -656,6 +662,12 @@ panel.addEventListener('click', (e) => {
     syncIn($('#panel')); renderColor();
   } else if (a === 'pattern') { state.style.pattern = b.dataset.p; renderColor(); }
   else if (a === 'c-del') { cellAt(+b.dataset.i).img = null; renderCells(); }
+  else if (a === 'c-flip') { const c = cellAt(+b.dataset.i); c.flip = !c.flip; renderCells(); }
+  else if (a === 'c-clear') {
+    if (!state.cells.some((c) => c.img)) { toast('지울 사진이 없어요'); return; }
+    ask('사진을 모두 지울까요?', '장르 · 이름은 그대로 두고 사진만 지워요. 되돌리기로 살릴 수 있어요.', '모두 지우기', true).then((ok) => { if (!ok) return; state.cells.forEach((c) => { c.img = null; }); renderCells(); schedule(); toast('사진을 모두 지웠어요'); });
+    return;
+  }
   else if (a === 'multi') { pickImage('c-new'); return; }
   else return;
   schedule();
@@ -678,7 +690,7 @@ function openPickMenu(target, anchor) {
   const has = hasImage(target);
   pickMenu.innerHTML = `<button type="button" data-pm="file">${icon('image')}<span>${has ? '다른 파일로 바꾸기' : '파일에서 고르기'}<small>여러 장을 고르면 다음 빈 칸에 차례로 들어가요</small></span></button>
     <button type="button" data-pm="link">${icon('link')}<span>링크로 넣기</span></button>
-    ${has ? `<button type="button" data-pm="adj">${icon('palette')}<span>사진 보정<small>밝기 · 대비 · 채도 · 투명도</small></span></button><div class="menu-sep"></div><button type="button" data-pm="del" class="danger">${icon('trash')}<span>사진 지우기</span></button>` : ''}`;
+    ${has ? `<button type="button" data-pm="flip">${icon('swap')}<span>좌우 반전</span></button><button type="button" data-pm="adj">${icon('palette')}<span>사진 보정<small>밝기 · 대비 · 채도 · 투명도</small></span></button><div class="menu-sep"></div><button type="button" data-pm="del" class="danger">${icon('trash')}<span>사진 지우기</span></button>` : ''}`;
   pickMenu.hidden = false;
   const r = anchor.getBoundingClientRect(), mw = pickMenu.offsetWidth, mh = pickMenu.offsetHeight;
   let left = r.left + r.width / 2 - mw / 2, top = r.top + r.height / 2 - 20;
@@ -693,6 +705,7 @@ pickMenu.addEventListener('click', (e) => {
   const t = pickMenuTarget; closePickMenu();
   if (b.dataset.pm === 'file') pickImage(t);
   else if (b.dataset.pm === 'link') imageFromLink(t);
+  else if (b.dataset.pm === 'flip') { const c = cellAt(cellIdx(t)); c.flip = !c.flip; renderCells(); schedule(); }
   else if (b.dataset.pm === 'adj') {
     const i = cellIdx(t); adjOpen.add(i);
     if (!isMobile() || !app.classList.contains('sheet-open') || curPane !== 'photos') setPane('photos', true);

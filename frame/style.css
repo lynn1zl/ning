@@ -838,7 +838,7 @@ textarea.input { resize: vertical; line-height: 1.6; min-height: 52px; display: 
 
 /* 바둑판 */
 #card .grid { display: grid; gap: var(--gap); align-items: start; }
-#card.outer .grid { padding: var(--gap); background: var(--gapc); border-radius: calc(var(--rad) + var(--gap) * .6); }
+#card.outer .grid { padding: var(--ow); background: var(--gapc); border-radius: calc(var(--rad) + var(--ow) * .6); }
 #card .cell { position: relative; margin: 0; min-width: 0; display: flex; flex-direction: column; gap: .35em; }
 #card .cell.big { grid-column: span 2; grid-row: span 2; align-self: stretch; }
 #card .cell .box { position: relative; width: 100%; overflow: hidden; border-radius: var(--rad); font-size: 14px; }
@@ -926,3 +926,11 @@ textarea.input { resize: vertical; line-height: 1.6; min-height: 52px; display: 
 #card .gj-lb { display: flex; flex-direction: column; align-items: center; line-height: 1.25; border-radius: .9em; padding: .3em .8em; }
 #card .gj-lb > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lb-in { display: grid; grid-template-columns: 2fr 3fr; gap: 6px; }
+
+/* 칸 번호 */
+#card .c-num { position: absolute; z-index: 3; top: .6em; left: .6em; min-width: 2em; height: 2em; padding: 0 .5em; display: grid; place-items: center; border-radius: 99px; background: var(--ink); color: var(--bg); font-family: var(--fT); font-weight: 800; font-size: 18px; line-height: 1; pointer-events: none; box-shadow: 0 .1em .4em rgba(0,0,0,.18); }
+#card .cell.big .c-num { font-size: 26px; }
+#card .gj-c .c-num { display: none; }
+#card .c-grip { top: auto; bottom: .45em; }
+.gfields .lbtns { display: flex; gap: 2px; }
+.icon-btn.on { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
