@@ -66,7 +66,7 @@ const FONT_PARAM = {};
 FONTS.forEach(([, l]) => l.forEach(([f, p]) => { FONT_PARAM[f] = p; }));
 
 const uid = () => Math.random().toString(36).slice(2, 10);
-const blankCell = () => ({ img: null, x: 50, y: 50, z: 1, label: '', br: 100, con: 100, sat: 100, op: 100 });
+const blankCell = () => ({ img: null, x: 50, y: 50, z: 1, label: '', genre: '', br: 100, con: 100, sat: 100, op: 100 });
 const ADJ = [['br', '밝기', 40, 160], ['con', '대비', 40, 160], ['sat', '채도', 0, 200], ['op', '투명도', 0, 100]];
 function defaults() {
   return {
@@ -226,6 +226,9 @@ const GJ = (() => {
     return { ...c, l, t, w: r - l, h: bt - t, cx, cy, clip: `polygon(${c.pts.map(([x, y]) => `${((x - l) / (r - l) * 100).toFixed(3)}% ${((y - t) / (bt - t) * 100).toFixed(3)}%`).join(',')})` };
   });
 })();
+// 이름표 글: 장르(작게) + 이름
+const hasLb = (c) => !!((c.genre || '').trim() || (c.label || '').trim());
+const lbHTML = (c) => `${(c.genre || '').trim() ? `<small class="lb-g">${esc(c.genre)}</small>` : ''}${(c.label || '').trim() ? `<span class="lb-n">${esc(c.label)}</span>` : ''}`;
 const cellName = (i) => (state.frame.kind === 'gujeol' ? GJ[i].name : `${i + 1}번`);
 
 const card = $('#card');
@@ -273,7 +276,7 @@ function render() {
     </svg>`;
     body = `<div class="gj" style="width:${S}px;height:${S}px">${GJ.map((g, i) => `<div class="cell gj-c" data-drop="c${i}" data-i="${i}" style="left:${g.l}%;top:${g.t}%;width:${g.w}%;height:${g.h}%;clip-path:${g.clip};-webkit-clip-path:${g.clip}">${cellInner(i)}</div>`).join('')}
       ${lines}
-      ${L.show !== 'none' ? GJ.map((g, i) => { const t = cellAt(i).label.trim(); return t ? `<span class="gj-lb" style="left:${g.cx}%;top:${i === 0 ? 100 - GJ_A - 6 : g.cy}%;font-size:${lfs}px">${esc(t)}</span>` : ''; }).join('') : ''}
+      ${L.show !== 'none' ? GJ.map((g, i) => { const c = cellAt(i); return hasLb(c) ? `<span class="gj-lb" style="left:${g.cx}%;top:${i === 0 ? 100 - GJ_A - 7 : g.cy}%;font-size:${lfs}px">${lbHTML(c)}</span>` : ''; }).join('') : ''}
       ${GJ.map((g, i) => (cellAt(i).img || n > 1 ? `<span class="gj-grip" style="left:${g.cx}%;top:${i === 0 ? GJ_A + 8 : g.cy}%">${grip(i)}</span>` : '')).join('')}
     </div>`;
   } else {
@@ -282,10 +285,11 @@ function render() {
     const lfs = Math.max(13, Math.round(Math.min(cw * 0.1, 40) * L.size / 100));
     const r = ratioOf(f.ratio);
     let cells = '';
-    const anyLabel = state.cells.slice(0, n).some((c) => c.label.trim());
+    const anyLabel = state.cells.slice(0, n).some(hasLb);
+    const anyGenre = state.cells.slice(0, n).some((c) => (c.genre || '').trim()) && state.cells.slice(0, n).some((c) => (c.label || '').trim());
     for (let i = 0; i < n; i++) {
       const c = cellAt(i), big = feat && i === 0;
-      const lb = L.show !== 'none' && c.label.trim() ? `<figcaption style="font-size:${big ? lfs * 1.3 : lfs}px">${esc(c.label)}</figcaption>` : (L.show === 'below' && anyLabel ? `<figcaption class="nil" style="font-size:${lfs}px">&nbsp;</figcaption>` : '');
+      const lb = L.show !== 'none' && hasLb(c) ? `<figcaption style="font-size:${big ? lfs * 1.3 : lfs}px">${L.show === 'below' && anyGenre && !(c.genre || '').trim() ? '<small class="lb-g nil">&nbsp;</small>' : ''}${lbHTML(c)}</figcaption>` : (L.show === 'below' && anyLabel ? `<figcaption class="nil" style="font-size:${lfs}px">&nbsp;</figcaption>` : '');
       cells += `<figure class="cell${big ? ' big' : ''}" data-drop="c${i}" data-i="${i}"><div class="box"${big ? '' : ` style="aspect-ratio:${r}"`}>${cellInner(i)}${n > 1 ? grip(i) : ''}</div>${lb}</figure>`;
     }
     body = `<div class="grid" style="grid-template-columns:repeat(${f.cols},minmax(0,1fr));${L.show !== 'below' || st.outer ? `background:${st.gapColor}` : ''}">${cells}</div>`;
@@ -355,7 +359,7 @@ const PANES = [
     <div class="section-title"><span id="c-count"></span></div><div class="section" id="c-list"></div>` },
   { id: 'text', icon: 'type', label: '글자', html: () => `${UI.head('글자')}
     ${UI.sec('제목', UI.text('제목', 'title.text', '예) 나의 최애들') + UI.text('부제목', 'title.sub', '예) @아이디 · 2027') + UI.seg('위치', 'title.pos', [['top', '위'], ['bottom', '아래']]) + UI.seg('정렬', 'title.align', [['left', '왼쪽'], ['center', '가운데'], ['right', '오른쪽']]) + UI.slider('크기', 'title.size', 24, 120, 1, 'px') + UI.font('제목 글꼴', 'title.font', '제목 · 부제목'), '', UI.secSw('title.show', '제목 보이기'))}
-    ${UI.sec('이름표', UI.seg('표시', 'label.show', [['below', '사진 아래'], ['over', '사진 위'], ['none', '숨김']]) + UI.slider('크기', 'label.size', 50, 200, 1, '%') + UI.font('이름표 글꼴', 'label.font', '사진마다 적는 이름') + '<p class="pane-note">이름은 ‘사진’ 탭에서 칸마다 적어요.</p>')}` },
+    ${UI.sec('이름표', UI.seg('표시', 'label.show', [['below', '사진 아래'], ['over', '사진 위'], ['none', '숨김']]) + UI.slider('크기', 'label.size', 50, 200, 1, '%') + UI.font('이름표 글꼴', 'label.font', '사진마다 적는 장르 · 이름') + '<p class="pane-note">장르와 이름은 ‘사진’ 탭에서 칸마다 적어요.</p>')}` },
   { id: 'color', icon: 'palette', label: '색', html: () => `${UI.head('색')}
     <div class="section-title"><span>테마</span></div><div class="section"><div class="tiles th-tiles" id="th-tiles"></div></div>
     ${UI.sec('색', UI.color('바탕', 'style.bg') + UI.color('칸 사이 선', 'style.gapColor') + UI.color('빈 칸', 'style.empty') + UI.color('글자', 'style.ink'))}
@@ -451,7 +455,7 @@ card.addEventListener('pointerdown', (e) => {
   const from = +gp.dataset.grip, c0 = cellAt(from), u0 = imgURL(c0.img);
   const ghost = document.createElement('div');
   ghost.className = 'g-ghost';
-  ghost.innerHTML = `<b>${state.frame.kind === 'gujeol' ? '' : from + 1}</b>${esc(c0.label || '')}`;
+  ghost.innerHTML = `<b>${state.frame.kind === 'gujeol' ? '' : from + 1}</b>${esc([c0.genre, c0.label].filter((x) => (x || '').trim()).join(' · '))}`;
   if (u0) ghost.style.backgroundImage = `url("${u0}")`;
   Object.assign(ghost.style, { left: `${e.clientX}px`, top: `${e.clientY}px` });
   document.body.append(ghost);
@@ -500,7 +504,7 @@ function renderCells() {
       <button type="button" class="gthumb" data-pick="c${i}" style="${u ? `background-image:url(&quot;${u}&quot;);background-position:${c.x}% ${c.y}%` : ''}" aria-label="${cellName(i)} 칸 사진 넣기">${u ? '' : icon('image')}</button>
       <div class="gfields">
         <div class="ghead"><span class="gnum">${cellName(i)}${state.frame.kind === 'gujeol' && i === 0 ? ' · 최애' : ''}</span>${u ? `<button type="button" class="icon-btn sm danger" data-act="c-del" data-i="${i}" aria-label="사진 지우기">${icon('trash')}</button>` : ''}</div>
-        <input class="input sm" type="text" data-k="cells.${i}.label" placeholder="이름 (선택)">
+        <div class="lb-in"><input class="input sm" type="text" data-k="cells.${i}.genre" placeholder="장르 (선택)" aria-label="장르"><input class="input sm" type="text" data-k="cells.${i}.label" placeholder="이름 (선택)" aria-label="이름"></div>
         ${u ? `<div class="gpos"><span>확대</span><input type="range" class="slider" min="1" max="4" step="0.01" data-k="cells.${i}.z" aria-label="확대"></div>
         <details class="adj" data-i="${i}"${adjOpen.has(i) ? ' open' : ''}><summary>사진 보정${ADJ.some(([k]) => (c[k] ?? 100) !== 100) ? '<i class="adj-dot"></i>' : ''}</summary>
           <div class="gpos">${ADJ.map(([k, n, mn, mx]) => `<span>${n}</span><input type="range" class="slider" min="${mn}" max="${mx}" step="1" data-k="cells.${i}.${k}" aria-label="${n}">`).join('')}</div>

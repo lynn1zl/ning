@@ -916,3 +916,13 @@ textarea.input { resize: vertical; line-height: 1.6; min-height: 52px; display: 
 .adj .gpos { margin-top: 4px; }
 .adj-reset { margin-top: 8px; padding: 5px 10px; border: 0; border-radius: 8px; background: var(--fill); color: var(--text-2); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
 .adj-reset:hover { background: var(--fill-strong); }
+
+/* 이름표: 장르(작게) + 이름 */
+#card figcaption { display: flex; flex-direction: column; align-items: center; gap: .1em; }
+#card figcaption > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#card .lb-g { font-size: .72em; font-weight: 600; opacity: .7; line-height: 1.25; }
+#card .lb-g.nil { visibility: hidden; }
+#card.lb-over figcaption { align-items: center; }
+#card .gj-lb { display: flex; flex-direction: column; align-items: center; line-height: 1.25; border-radius: .9em; padding: .3em .8em; }
+#card .gj-lb > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lb-in { display: grid; grid-template-columns: 2fr 3fr; gap: 6px; }
