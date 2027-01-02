@@ -853,7 +853,6 @@ textarea.input { resize: vertical; line-height: 1.6; min-height: 52px; display: 
 #card .gj { position: relative; border-radius: var(--rad); overflow: hidden; font-size: 14px; }
 #card .gj-c { position: absolute; }
 #card .gj-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
-#card .gj-lb { position: absolute; z-index: 3; transform: translate(-50%, -50%); padding: .2em .65em; border-radius: 99px; background: rgba(0,0,0,.55); color: #fff; font-weight: 700; white-space: nowrap; pointer-events: none; max-width: 30%; overflow: hidden; text-overflow: ellipsis; }
 #card .gj-grip { position: absolute; z-index: 4; width: 0; height: 0; }
 #card .gj-grip .c-grip { position: absolute; left: -.95em; top: -.95em; }
 
@@ -923,8 +922,6 @@ textarea.input { resize: vertical; line-height: 1.6; min-height: 52px; display: 
 #card .lb-g { font-size: .72em; font-weight: 600; opacity: .7; line-height: 1.25; }
 #card .lb-g.nil { visibility: hidden; }
 #card.lb-over figcaption { align-items: center; }
-#card .gj-lb { display: flex; flex-direction: column; align-items: center; line-height: 1.25; border-radius: .9em; padding: .3em .8em; }
-#card .gj-lb > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lb-in { display: grid; grid-template-columns: 2fr 3fr; gap: 6px; }
 
 /* 칸 번호 */
@@ -934,3 +931,14 @@ textarea.input { resize: vertical; line-height: 1.6; min-height: 52px; display: 
 #card .c-grip { top: auto; bottom: .45em; }
 .gfields .lbtns { display: flex; gap: 2px; }
 .icon-btn.on { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+
+/* 구절판 이름표: 칸 바깥쪽 가장자리에, 표시 방식에 맞는 모양으로 */
+#card .gj-lb { position: absolute; z-index: 3; transform: translate(var(--ax), var(--ay)); display: flex; flex-direction: column; align-items: center; gap: .06em; text-align: center; line-height: 1.22; font-family: var(--fL); font-weight: 700; pointer-events: none; }
+#card .gj-lb > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#card .gj-lb .lb-g { font-size: .66em; font-weight: 600; letter-spacing: .01em; }
+/* 사진 아래(기본): 바탕색 이름표 */
+#card .gj-lb.tag { padding: .32em .75em .36em; border-radius: .55em; background: var(--bg); color: var(--ink); box-shadow: 0 .08em .5em rgba(0,0,0,.12); }
+#card .gj-lb.tag .lb-g { color: var(--sub); opacity: 1; }
+/* 사진 위: 상자 없이 흰 글자 + 부드러운 그림자 */
+#card .gj-lb.on-img { color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.45), 0 0 .9em rgba(0,0,0,.35); }
+#card .gj-lb.on-img .lb-g { opacity: .9; }

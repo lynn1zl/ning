@@ -232,6 +232,9 @@ const GJ = (() => {
 // 이름표 글: 장르(작게) + 이름
 const hasLb = (c) => !!((c.genre || '').trim() || (c.label || '').trim());
 const lbHTML = (c) => `${(c.genre || '').trim() ? `<small class="lb-g">${esc(c.genre)}</small>` : ''}${(c.label || '').trim() ? `<span class="lb-n">${esc(c.label)}</span>` : ''}`;
+// 구절판 이름표 자리: 얼굴을 가리지 않게 칸의 바깥쪽 가장자리에 [x, y, 가로 기준, 세로 기준, 최대 폭] (%)
+const GJ_LB = [[50, 100 - GJ_A - 3, -50, -100, 40], [13, 13, -50, -50, 24], [50, 3.5, -50, 0, 34], [87, 13, -50, -50, 24], [96.5, 50, -100, -50, 24],
+  [87, 87, -50, -50, 24], [50, 96.5, -50, -100, 34], [13, 87, -50, -50, 24], [3.5, 50, 0, -50, 24]];
 const cellName = (i) => (state.frame.kind === 'gujeol' ? GJ[i].name : `${i + 1}번`);
 
 const card = $('#card');
@@ -281,7 +284,7 @@ function render() {
     </svg>`;
     body = `<div class="gj" style="width:${S}px;height:${S}px">${GJ.map((g, i) => `<div class="cell gj-c" data-drop="c${i}" data-i="${i}" style="left:${g.l}%;top:${g.t}%;width:${g.w}%;height:${g.h}%;clip-path:${g.clip};-webkit-clip-path:${g.clip}">${cellInner(i)}</div>`).join('')}
       ${lines}
-      ${L.show !== 'none' ? GJ.map((g, i) => { const c = cellAt(i); return hasLb(c) ? `<span class="gj-lb" style="left:${g.cx}%;top:${i === 0 ? 100 - GJ_A - 7 : g.cy}%;font-size:${lfs}px">${lbHTML(c)}</span>` : ''; }).join('') : ''}
+      ${L.show !== 'none' ? GJ.map((g, i) => { const c = cellAt(i); if (!hasLb(c)) return ''; const [x, y, ax, ay, mw] = GJ_LB[i]; return `<span class="gj-lb ${L.show === 'over' && c.img ? 'on-img' : 'tag'}" style="left:${x}%;top:${y}%;--ax:${ax}%;--ay:${ay}%;max-width:${mw}%;font-size:${lfs}px">${lbHTML(c)}</span>`; }).join('') : ''}
       ${GJ.map((g, i) => (cellAt(i).img || n > 1 ? `<span class="gj-grip" style="left:${g.cx}%;top:${i === 0 ? GJ_A + 8 : g.cy}%">${grip(i)}</span>` : '')).join('')}
     </div>`;
   } else {
